@@ -1,1282 +1,1077 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>NumGen — Random Number Generator</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&family=Black+Han+Sans&display=swap" rel="stylesheet" />
-
-  <style>
-    /* =============================================
-       ZEN MODE (default)
-    ============================================= */
-    :root {
-      --bg:          #f7f7f5;
-      --bg2:         #f4f4f2;
-      --surface:     #ffffff;
-      --border:      #e8e8e4;
-      --border2:     #d1d1cb;
-      --text-main:   #121210;
-      --text-sub:    #5e5e58;
-      --text-muted:  #9e9e96;
-      --accent:      #1a6bff;
-      --accent-dark: #0f4fd4;
-      --accent-glow: rgba(26,107,255,0.18);
-      --accent-soft: #e8f0ff;
-
-      --font-display: 'Instrument Serif', Georgia, serif;
-      --font-body:    'DM Sans', system-ui, sans-serif;
-      --font-mono:    'DM Mono', 'Courier New', monospace;
-      --font-chaos:   'Black Han Sans', impact, sans-serif;
-
-      --radius-sm:   8px;
-      --radius-md:   14px;
-      --radius-lg:   22px;
-      --radius-full: 9999px;
-
-      --shadow-sm:   0 1px 3px rgba(0,0,0,0.06);
-      --shadow-md:   0 4px 16px rgba(0,0,0,0.07), 0 2px 6px rgba(0,0,0,0.04);
-      --shadow-focus:0 0 0 3px var(--accent-glow);
-      --transition:  200ms cubic-bezier(0.4,0,0.2,1);
-    }
-
-    /* =============================================
-       CHAOS MODE OVERRIDES
-    ============================================= */
-    body.chaos {
-      --bg:          #0a0a0f;
-      --bg2:         #0f0f1a;
-      --surface:     #12121e;
-      --border:      #2a2a4a;
-      --border2:     #3a3a6a;
-      --text-main:   #ffffff;
-      --text-sub:    #c0b8ff;
-      --text-muted:  #7070aa;
-      --accent:      #ff3cac;
-      --accent-dark: #cc0080;
-      --accent-glow: rgba(255,60,172,0.35);
-      --accent-soft: rgba(255,60,172,0.12);
-      --shadow-md:   0 4px 30px rgba(255,60,172,0.25), 0 2px 8px rgba(0,0,0,0.4);
-      --shadow-focus:0 0 0 3px rgba(255,60,172,0.4);
-    }
-
-    /* =============================================
-       RESET & BASE
-    ============================================= */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-
-    body {
-      font-family: var(--font-body);
-      background-color: var(--bg);
-      color: var(--text-main);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 32px 16px 64px;
-      -webkit-font-smoothing: antialiased;
-      position: relative;
-      overflow-x: hidden;
-      transition: background-color 600ms ease, color 600ms ease;
-    }
-
-    /* Background layer */
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background-image:
-        radial-gradient(circle at 20% 20%, rgba(26,107,255,0.04) 0%, transparent 50%),
-        radial-gradient(circle at 80% 80%, rgba(26,107,255,0.03) 0%, transparent 50%);
-      pointer-events: none;
-      z-index: 0;
-      transition: opacity 600ms;
-    }
-
-    body.chaos::before {
-      background-image:
-        radial-gradient(ellipse at 10% 50%, rgba(255,60,172,0.15) 0%, transparent 60%),
-        radial-gradient(ellipse at 90% 20%, rgba(60,200,255,0.12) 0%, transparent 60%),
-        radial-gradient(ellipse at 50% 90%, rgba(120,60,255,0.12) 0%, transparent 60%);
-      animation: bg-pulse 4s ease-in-out infinite alternate;
-    }
-
-    @keyframes bg-pulse {
-      0%   { opacity: 0.7; }
-      100% { opacity: 1; }
-    }
-
-    /* Screen shake */
-    @keyframes screen-shake {
-      0%,100% { transform: translate(0,0) rotate(0deg); }
-      10%  { transform: translate(-3px, 2px) rotate(-0.3deg); }
-      20%  { transform: translate(3px,-2px) rotate(0.3deg); }
-      30%  { transform: translate(-4px, 1px) rotate(-0.2deg); }
-      40%  { transform: translate(4px,-1px) rotate(0.2deg); }
-      50%  { transform: translate(-2px, 3px) rotate(-0.1deg); }
-      60%  { transform: translate(2px,-3px) rotate(0.1deg); }
-      70%  { transform: translate(-3px, 2px) rotate(-0.2deg); }
-      80%  { transform: translate(3px,-2px) rotate(0.2deg); }
-      90%  { transform: translate(-1px, 1px) rotate(0deg); }
-    }
-
-    body.chaos.shaking { animation: screen-shake 400ms ease; }
-
-    /* =============================================
-       CANVAS
-    ============================================= */
-    #chaos-canvas {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 999;
-    }
-
-    /* =============================================
-       MODE TOGGLE (fixed top-right)
-    ============================================= */
-    .mode-toggle {
-      position: fixed;
-      top: 18px;
-      right: 18px;
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 9px 16px 9px 12px;
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-full);
-      cursor: pointer;
-      font-family: var(--font-body);
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-sub);
-      box-shadow: var(--shadow-sm);
-      transition: background 500ms, border-color 400ms, color 300ms,
-                  box-shadow 300ms, transform 150ms;
-      user-select: none;
-    }
-
-    .mode-toggle:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px var(--accent-glow);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .mode-toggle:active { transform: translateY(0); }
-
-    /* Toggle track */
-    .toggle-track {
-      width: 36px;
-      height: 20px;
-      background: var(--border2);
-      border-radius: var(--radius-full);
-      position: relative;
-      transition: background 400ms;
-      flex-shrink: 0;
-    }
-
-    body.chaos .toggle-track {
-      background: linear-gradient(90deg, #ff3cac, #784cff);
-    }
-
-    .toggle-thumb {
-      position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #fff;
-      transition: transform 350ms cubic-bezier(0.34,1.56,0.64,1);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 8px;
-      line-height: 1;
-    }
-
-    body.chaos .toggle-thumb { transform: translateX(16px); }
-
-    .toggle-label-chaos { display: none; }
-    body.chaos .toggle-label-zen   { display: none; }
-    body.chaos .toggle-label-chaos { display: inline; }
-
-    /* =============================================
-       LAYOUT WRAPPER
-    ============================================= */
-    .page-wrapper {
-      width: 100%;
-      max-width: 560px;
-      position: relative;
-      z-index: 1;
-    }
-
-    /* =============================================
-       HEADER
-    ============================================= */
-    .site-header {
-      text-align: center;
-      margin-bottom: 48px;
-    }
-
-    .logo-mark {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      margin-bottom: 16px;
-    }
-
-    .logo-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent);
-      transition: background 500ms, box-shadow 400ms;
-    }
-
-    body.chaos .logo-dot {
-      animation: dot-blink 1s ease-in-out infinite alternate;
-      box-shadow: 0 0 8px var(--accent);
-    }
-
-    @keyframes dot-blink {
-      from { opacity: 0.6; transform: scale(0.8); }
-      to   { opacity: 1;   transform: scale(1.3); }
-    }
-
-    .logo-text {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      transition: color 500ms, letter-spacing 400ms, text-shadow 400ms;
-    }
-
-    body.chaos .logo-text {
-      color: var(--accent);
-      letter-spacing: 0.3em;
-      text-shadow: 0 0 12px var(--accent);
-    }
-
-    .site-title {
-      font-family: var(--font-display);
-      font-size: clamp(36px, 8vw, 52px);
-      font-weight: 400;
-      color: var(--text-main);
-      line-height: 1.05;
-      letter-spacing: -0.02em;
-      transition: color 500ms;
-    }
-
-    body.chaos .site-title {
-      font-family: var(--font-chaos);
-      letter-spacing: 0.04em;
-      background: linear-gradient(135deg, #ff3cac 0%, #784cff 40%, #00d4ff 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      animation: title-hue 3s linear infinite;
-    }
-
-    @keyframes title-hue {
-      0%   { filter: hue-rotate(0deg)  drop-shadow(0 0 20px rgba(255,60,172,0.5)); }
-      50%  { filter: hue-rotate(60deg) drop-shadow(0 0 30px rgba(120,76,255,0.6)); }
-      100% { filter: hue-rotate(0deg)  drop-shadow(0 0 20px rgba(255,60,172,0.5)); }
-    }
-
-    .site-title em {
-      font-style: italic;
-      color: var(--accent);
-    }
-
-    body.chaos .site-title em {
-      -webkit-text-fill-color: transparent;
-    }
-
-    .site-subtitle {
-      margin-top: 10px;
-      font-size: 15px;
-      color: var(--text-muted);
-      font-weight: 300;
-      transition: color 500ms, text-shadow 400ms;
-    }
-
-    body.chaos .site-subtitle {
-      color: #c0b8ff;
-      text-shadow: 0 0 10px rgba(192,184,255,0.5);
-    }
-
-    /* =============================================
-       CARD
-    ============================================= */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 36px 32px 32px;
-      box-shadow: var(--shadow-md);
-      transition: background 500ms, border-color 500ms, box-shadow 500ms;
-      position: relative;
-    }
-
-    /* Chaos rainbow border */
-    body.chaos .card::after {
-      content: '';
-      position: absolute;
-      inset: -1.5px;
-      border-radius: calc(var(--radius-lg) + 1px);
-      background: linear-gradient(135deg, #ff3cac, #784cff, #00d4ff, #ff3cac);
-      background-size: 300% 300%;
-      animation: border-spin 3s linear infinite;
-      z-index: -1;
-    }
-
-    @keyframes border-spin {
-      0%   { background-position: 0%   50%; }
-      50%  { background-position: 100% 50%; }
-      100% { background-position: 0%   50%; }
-    }
-
-    /* =============================================
-       RANGE SECTION
-    ============================================= */
-    .range-section { margin-bottom: 28px; }
-
-    .range-label {
-      display: block;
-      font-size: 11px;
-      font-weight: 500;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      margin-bottom: 12px;
-      transition: color 400ms, letter-spacing 400ms, text-shadow 400ms;
-    }
-
-    body.chaos .range-label {
-      color: var(--accent);
-      letter-spacing: 0.2em;
-      text-shadow: 0 0 8px var(--accent);
-    }
-
-    .range-inputs {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .range-divider {
-      font-size: 18px;
-      color: var(--border2);
-      text-align: center;
-      user-select: none;
-      transition: color 400ms, text-shadow 400ms;
-    }
-
-    body.chaos .range-divider {
-      color: var(--accent);
-      text-shadow: 0 0 10px var(--accent);
-      animation: divider-pulse 1.5s ease-in-out infinite alternate;
-    }
-
-    @keyframes divider-pulse {
-      from { transform: scaleX(0.8); opacity: 0.7; }
-      to   { transform: scaleX(1.2); opacity: 1; }
-    }
-
-    .input-group { display: flex; flex-direction: column; gap: 4px; }
-
-    .input-hint {
-      font-size: 10px;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding-left: 2px;
-      transition: color 400ms;
-    }
-
-    .num-input {
-      width: 100%;
-      padding: 13px 14px;
-      font-family: var(--font-mono);
-      font-size: 20px;
-      font-weight: 500;
-      color: var(--text-main);
-      background: var(--bg2);
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-md);
-      outline: none;
-      text-align: center;
-      transition: border-color var(--transition), box-shadow var(--transition),
-                  background 500ms, color 500ms;
-      -moz-appearance: textfield;
-      appearance: textfield;
-    }
-
-    .num-input::-webkit-inner-spin-button,
-    .num-input::-webkit-outer-spin-button { -webkit-appearance: none; }
-
-    .num-input:focus {
-      border-color: var(--accent);
-      background: var(--surface);
-      box-shadow: var(--shadow-focus);
-    }
-
-    .num-input.error {
-      border-color: #f04438;
-      box-shadow: 0 0 0 3px rgba(240,68,56,0.12);
-    }
-
-    .error-msg {
-      margin-top: 10px;
-      font-size: 12px;
-      color: #f04438;
-      min-height: 16px;
-    }
-
-    /* =============================================
-       GENERATE BUTTON
-    ============================================= */
-    .btn-generate {
-      width: 100%;
-      padding: 16px 24px;
-      font-family: var(--font-body);
-      font-size: 16px;
-      font-weight: 500;
-      color: #fff;
-      background: var(--accent);
-      border: none;
-      border-radius: var(--radius-md);
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: background 500ms, transform 150ms, box-shadow 300ms,
-                  font-family 400ms, letter-spacing 400ms, border-radius 400ms, font-size 300ms;
-    }
-
-    .btn-generate:hover {
-      background: var(--accent-dark);
-      box-shadow: 0 4px 24px var(--accent-glow);
-      transform: translateY(-2px);
-    }
-
-    .btn-generate:active { transform: translateY(0); }
-
-    body.chaos .btn-generate {
-      font-family: var(--font-chaos);
-      letter-spacing: 0.12em;
-      font-size: 17px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #ff3cac 0%, #784cff 50%, #00d4ff 100%);
-      background-size: 200% 200%;
-      animation: btn-gradient 2s ease infinite;
-    }
-
-    body.chaos .btn-generate:hover {
-      box-shadow: 0 6px 30px rgba(255,60,172,0.5), 0 0 60px rgba(120,76,255,0.3);
-      transform: translateY(-3px) scale(1.01);
-    }
-
-    @keyframes btn-gradient {
-      0%   { background-position: 0%   50%; }
-      50%  { background-position: 100% 50%; }
-      100% { background-position: 0%   50%; }
-    }
-
-    .btn-icon { font-size: 18px; line-height: 1; }
-
-    body.chaos .btn-icon { animation: spin-idle 3s linear infinite; }
-
-    @keyframes spin-idle { to { transform: rotate(360deg); } }
-
-    .btn-generate .ripple {
-      position: absolute;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.28);
-      transform: scale(0);
-      animation: ripple-anim 500ms linear;
-      pointer-events: none;
-    }
-
-    @keyframes ripple-anim { to { transform: scale(4); opacity: 0; } }
-
-    /* =============================================
-       RESULT BOX
-    ============================================= */
-    .result-section { margin-top: 28px; }
-
-    .result-box {
-      background: var(--bg2);
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 28px 24px 24px;
-      text-align: center;
-      position: relative;
-      min-height: 120px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      transition: background 500ms, border-color 500ms, box-shadow 400ms;
-    }
-
-    .result-box.has-result {
-      border-color: rgba(26,107,255,0.2);
-      background: linear-gradient(135deg, #f7f9ff 0%, #f0f5ff 100%);
-    }
-
-    body.chaos .result-box.has-result {
-      background: linear-gradient(135deg, rgba(255,60,172,0.05) 0%, rgba(120,76,255,0.08) 100%);
-      border-color: var(--accent);
-      box-shadow: 0 0 30px rgba(255,60,172,0.15), inset 0 0 20px rgba(255,60,172,0.05);
-    }
-
-    .result-number {
-      font-family: var(--font-mono);
-      font-size: clamp(42px, 12vw, 68px);
-      font-weight: 500;
-      color: var(--text-main);
-      letter-spacing: -0.03em;
-      line-height: 1;
-      transition: color 400ms, font-family 400ms;
-    }
-
-    body.chaos .result-number {
-      font-family: var(--font-chaos);
-      font-size: clamp(48px, 14vw, 80px);
-      letter-spacing: 0.02em;
-      background: linear-gradient(135deg, #ff3cac, #784cff, #00d4ff);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      animation: number-glow 2s ease-in-out infinite alternate;
-    }
-
-    @keyframes number-glow {
-      from { filter: drop-shadow(0 0 10px rgba(255,60,172,0.4)); }
-      to   { filter: drop-shadow(0 0 30px rgba(255,60,172,0.9)) drop-shadow(0 0 60px rgba(120,76,255,0.4)); }
-    }
-
-    .result-number.animate {
-      animation: pop-in 350ms cubic-bezier(0.34,1.56,0.64,1) forwards;
-    }
-
-    body.chaos .result-number.animate {
-      animation: chaos-pop 500ms cubic-bezier(0.34,1.56,0.64,1) forwards;
-    }
-
-    @keyframes pop-in {
-      0%   { opacity: 0; transform: scale(0.72) translateY(8px); }
-      60%  { opacity: 1; }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
-    @keyframes chaos-pop {
-      0%   { opacity: 0; transform: scale(0.5) rotate(-10deg) translateY(20px); filter: blur(8px); }
-      40%  { opacity: 0.8; transform: scale(1.2) rotate(3deg) translateY(-5px); filter: blur(2px); }
-      70%  { transform: scale(0.95) rotate(-1deg); filter: blur(0); }
-      100% { opacity: 1; transform: scale(1) rotate(0deg) translateY(0); filter: blur(0); }
-    }
-
-    .result-empty {
-      font-size: 14px;
-      color: var(--text-muted);
-      font-weight: 300;
-    }
-
-    .result-range-hint {
-      margin-top: 6px;
-      font-size: 11px;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-      letter-spacing: 0.06em;
-      transition: color 400ms;
-    }
-
-    /* Copy btn */
-    .btn-copy {
-      position: absolute;
-      bottom: 12px;
-      right: 12px;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 12px;
-      font-family: var(--font-body);
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--accent);
-      background: var(--accent-soft);
-      border: 1px solid rgba(26,107,255,0.15);
-      border-radius: var(--radius-full);
-      cursor: pointer;
-      opacity: 0;
-      pointer-events: none;
-      transition: background var(--transition), transform var(--transition),
-                  opacity var(--transition), color 400ms, box-shadow 300ms;
-    }
-
-    .result-box.has-result .btn-copy { opacity: 1; pointer-events: auto; }
-    .btn-copy:hover { transform: translateY(-1px); }
-
-    body.chaos .btn-copy:hover {
-      box-shadow: 0 0 12px var(--accent-glow);
-    }
-
-    .btn-copy.copied {
-      color: #15803d;
-      background: #dcfce7;
-      border-color: rgba(21,128,61,0.15);
-    }
-
-    body.chaos .btn-copy.copied {
-      color: #fff;
-      background: linear-gradient(135deg, #00c853, #00e676);
-      border-color: transparent;
-      box-shadow: 0 0 15px rgba(0,200,83,0.5);
-    }
-
-    /* =============================================
-       HISTORY
-    ============================================= */
-    .history-section { margin-top: 24px; }
-
-    .history-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
-    }
-
-    .history-label {
-      font-size: 11px;
-      font-weight: 500;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      transition: color 400ms, text-shadow 400ms, letter-spacing 400ms;
-    }
-
-    body.chaos .history-label {
-      color: var(--accent);
-      text-shadow: 0 0 8px var(--accent);
-      letter-spacing: 0.2em;
-    }
-
-    .btn-clear {
-      font-size: 11px;
-      color: var(--text-muted);
-      background: none;
-      border: none;
-      cursor: pointer;
-      font-family: var(--font-body);
-      text-decoration: underline;
-      text-underline-offset: 2px;
-      transition: color var(--transition);
-    }
-
-    .btn-clear:hover { color: var(--text-sub); }
-
-    .history-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      list-style: none;
-    }
-
-    .history-item {
-      display: inline-flex;
-      align-items: center;
-      padding: 5px 13px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-full);
-      font-family: var(--font-mono);
-      font-size: 13px;
-      color: var(--text-sub);
-      cursor: default;
-      animation: fade-slide-in 250ms ease forwards;
-      transition: border-color var(--transition), color var(--transition),
-                  box-shadow 300ms, background 500ms;
-    }
-
-    .history-item:hover { border-color: var(--accent); color: var(--accent); }
-
-    body.chaos .history-item {
-      animation: chaos-history-in 350ms cubic-bezier(0.34,1.56,0.64,1) forwards;
-    }
-
-    body.chaos .history-item:hover {
-      box-shadow: 0 0 10px var(--accent-glow);
-    }
-
-    @keyframes fade-slide-in {
-      from { opacity: 0; transform: translateY(5px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes chaos-history-in {
-      from { opacity: 0; transform: scale(0.5) rotate(-8deg); }
-      to   { opacity: 1; transform: scale(1) rotate(0); }
-    }
-
-    .history-empty { font-size: 13px; color: var(--text-muted); font-style: italic; }
-
-    /* =============================================
-       FOOTER
-    ============================================= */
-    .site-footer { margin-top: 40px; text-align: center; }
-
-    .feature-pills {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 20px;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-full);
-      font-size: 11px;
-      color: var(--text-muted);
-      box-shadow: var(--shadow-sm);
-      transition: background 500ms, border-color 400ms, color 400ms, box-shadow 300ms;
-    }
-
-    body.chaos .pill:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-      box-shadow: 0 0 8px var(--accent-glow);
-    }
-
-    .pill-dot {
-      width: 5px; height: 5px;
-      border-radius: 50%;
-      background: var(--accent);
-      opacity: 0.6;
-      transition: background 400ms, box-shadow 400ms;
-    }
-
-    body.chaos .pill-dot { opacity: 1; box-shadow: 0 0 4px var(--accent); }
-
-    .footer-note {
-      font-size: 11px;
-      color: var(--border2);
-      letter-spacing: 0.04em;
-      transition: color 500ms;
-    }
-
-    /* =============================================
-       CONFETTI + AMBIENT PARTICLES
-    ============================================= */
-    .confetti-piece {
-      position: fixed;
-      pointer-events: none;
-      z-index: 1000;
-      animation: confetti-fall linear forwards;
-    }
-
-    @keyframes confetti-fall {
-      0%   { transform: translateY(-10px) rotate(0deg); opacity: 1; }
-      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
-    }
-
-    .ambient-particle {
-      position: fixed;
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 998;
-      animation: float-particle linear forwards;
-    }
-
-    @keyframes float-particle {
-      0%   { transform: translateY(100vh) scale(0) rotate(0deg); opacity: 0; }
-      10%  { opacity: 1; }
-      90%  { opacity: 0.8; }
-      100% { transform: translateY(-20vh) scale(1) rotate(720deg); opacity: 0; }
-    }
-
-    /* =============================================
-       RESPONSIVE
-    ============================================= */
-    @media (max-width: 480px) {
-      .card { padding: 24px 20px 20px; }
-      .range-inputs { gap: 8px; }
-      .mode-toggle { top: 12px; right: 12px; padding: 7px 12px 7px 10px; font-size: 12px; }
-    }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=Black+Han+Sans&display=swap" rel="stylesheet"/>
+<style>
+/* ── ZEN VARS ── */
+:root {
+  --bg:#f7f7f5; --bg2:#f4f4f2; --surface:#fff; --border:#e8e8e4; --border2:#d1d1cb;
+  --text-main:#121210; --text-sub:#5e5e58; --text-muted:#9e9e96;
+  --accent:#1a6bff; --accent-dark:#0f4fd4; --accent-glow:rgba(26,107,255,.18); --accent-soft:#e8f0ff;
+  --xp-color:#f59e0b; --xp-glow:rgba(245,158,11,.3);
+  --streak-color:#ef4444; --streak-glow:rgba(239,68,68,.3);
+  --font-display:'Instrument Serif',Georgia,serif;
+  --font-body:'DM Sans',system-ui,sans-serif;
+  --font-mono:'DM Mono','Courier New',monospace;
+  --font-chaos:'Black Han Sans',impact,sans-serif;
+  --radius-sm:8px; --radius-md:14px; --radius-lg:22px; --radius-full:9999px;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.06);
+  --shadow-md:0 4px 16px rgba(0,0,0,.07),0 2px 6px rgba(0,0,0,.04);
+  --shadow-focus:0 0 0 3px var(--accent-glow);
+  --transition:200ms cubic-bezier(.4,0,.2,1);
+}
+/* ── CHAOS VARS ── */
+body.chaos {
+  --bg:#0a0a0f; --bg2:#0f0f1a; --surface:#12121e; --border:#2a2a4a; --border2:#3a3a6a;
+  --text-main:#fff; --text-sub:#c0b8ff; --text-muted:#7070aa;
+  --accent:#ff3cac; --accent-dark:#cc0080; --accent-glow:rgba(255,60,172,.35); --accent-soft:rgba(255,60,172,.12);
+  --xp-color:#fbbf24; --xp-glow:rgba(251,191,36,.4);
+  --streak-color:#ff6b6b; --streak-glow:rgba(255,107,107,.4);
+  --shadow-md:0 4px 30px rgba(255,60,172,.25),0 2px 8px rgba(0,0,0,.4);
+  --shadow-focus:0 0 0 3px rgba(255,60,172,.4);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+
+body {
+  font-family:var(--font-body);
+  background-color:var(--bg); color:var(--text-main);
+  min-height:100vh; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:32px 16px 80px;
+  -webkit-font-smoothing:antialiased;
+  position:relative; overflow-x:hidden;
+  transition:background-color 600ms,color 600ms;
+}
+
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:
+    radial-gradient(circle at 20% 20%,rgba(26,107,255,.04) 0%,transparent 50%),
+    radial-gradient(circle at 80% 80%,rgba(26,107,255,.03) 0%,transparent 50%);
+  transition:opacity 600ms;
+}
+body.chaos::before {
+  background-image:
+    radial-gradient(ellipse at 10% 50%,rgba(255,60,172,.15) 0%,transparent 60%),
+    radial-gradient(ellipse at 90% 20%,rgba(60,200,255,.12) 0%,transparent 60%),
+    radial-gradient(ellipse at 50% 90%,rgba(120,60,255,.12) 0%,transparent 60%);
+  animation:bg-pulse 4s ease-in-out infinite alternate;
+}
+@keyframes bg-pulse{0%{opacity:.7}100%{opacity:1}}
+
+@keyframes screen-shake {
+  0%,100%{transform:translate(0,0) rotate(0deg)}
+  10%{transform:translate(-3px,2px) rotate(-.3deg)} 20%{transform:translate(3px,-2px) rotate(.3deg)}
+  30%{transform:translate(-4px,1px) rotate(-.2deg)} 40%{transform:translate(4px,-1px) rotate(.2deg)}
+  50%{transform:translate(-2px,3px) rotate(-.1deg)} 60%{transform:translate(2px,-3px) rotate(.1deg)}
+  70%{transform:translate(-3px,2px) rotate(-.2deg)} 80%{transform:translate(3px,-2px) rotate(.2deg)}
+  90%{transform:translate(-1px,1px) rotate(0deg)}
+}
+body.chaos.shaking{animation:screen-shake 400ms ease;}
+
+/* ── CANVAS ── */
+#chaos-canvas{position:fixed;inset:0;pointer-events:none;z-index:999;}
+
+/* ── MODE TOGGLE ── */
+.mode-toggle {
+  position:fixed; top:18px; right:18px; z-index:1000;
+  display:flex; align-items:center; gap:9px;
+  padding:9px 16px 9px 12px;
+  background:var(--surface); border:1.5px solid var(--border);
+  border-radius:var(--radius-full); cursor:pointer;
+  font-family:var(--font-body); font-size:13px; font-weight:500;
+  color:var(--text-sub); box-shadow:var(--shadow-sm);
+  transition:background 500ms,border-color 400ms,color 300ms,box-shadow 300ms,transform 150ms;
+  user-select:none;
+}
+.mode-toggle:hover{transform:translateY(-2px);box-shadow:0 6px 20px var(--accent-glow);border-color:var(--accent);color:var(--accent);}
+.mode-toggle:active{transform:translateY(0);}
+.toggle-track{width:36px;height:20px;background:var(--border2);border-radius:var(--radius-full);position:relative;transition:background 400ms;flex-shrink:0;}
+body.chaos .toggle-track{background:linear-gradient(90deg,#ff3cac,#784cff);}
+.toggle-thumb{position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform 350ms cubic-bezier(.34,1.56,.64,1);display:flex;align-items:center;justify-content:center;font-size:8px;line-height:1;}
+body.chaos .toggle-thumb{transform:translateX(16px);}
+.toggle-label-chaos{display:none;}
+body.chaos .toggle-label-zen{display:none;}
+body.chaos .toggle-label-chaos{display:inline;}
+
+/* ── PAGE WRAPPER ── */
+.page-wrapper{width:100%;max-width:580px;position:relative;z-index:1;}
+
+/* ── HEADER ── */
+.site-header{text-align:center;margin-bottom:32px;}
+.logo-mark{display:inline-flex;align-items:center;gap:9px;margin-bottom:14px;}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);transition:background 500ms,box-shadow 400ms;}
+body.chaos .logo-dot{animation:dot-blink 1s ease-in-out infinite alternate;box-shadow:0 0 8px var(--accent);}
+@keyframes dot-blink{from{opacity:.6;transform:scale(.8)}to{opacity:1;transform:scale(1.3)}}
+.logo-text{font-family:var(--font-mono);font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);transition:color 500ms,letter-spacing 400ms,text-shadow 400ms;}
+body.chaos .logo-text{color:var(--accent);letter-spacing:.3em;text-shadow:0 0 12px var(--accent);}
+
+.site-title{font-family:var(--font-display);font-size:clamp(32px,7vw,48px);font-weight:400;color:var(--text-main);line-height:1.05;letter-spacing:-.02em;transition:color 500ms;}
+body.chaos .site-title{font-family:var(--font-chaos);letter-spacing:.04em;background:linear-gradient(135deg,#ff3cac 0%,#784cff 40%,#00d4ff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:title-hue 3s linear infinite;}
+@keyframes title-hue{0%{filter:hue-rotate(0deg) drop-shadow(0 0 20px rgba(255,60,172,.5))}50%{filter:hue-rotate(60deg) drop-shadow(0 0 30px rgba(120,76,255,.6))}100%{filter:hue-rotate(0deg) drop-shadow(0 0 20px rgba(255,60,172,.5))}}
+.site-title em{font-style:italic;color:var(--accent);}
+body.chaos .site-title em{-webkit-text-fill-color:transparent;}
+.site-subtitle{margin-top:8px;font-size:14px;color:var(--text-muted);font-weight:300;transition:color 500ms,text-shadow 400ms;}
+body.chaos .site-subtitle{color:#c0b8ff;text-shadow:0 0 10px rgba(192,184,255,.5);}
+
+/* ══════════════════════════════════════
+   GAMIFICATION BAR (XP + Level + Streak)
+══════════════════════════════════════ */
+.game-bar {
+  display:flex; align-items:center; gap:12px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:12px 18px;
+  margin-bottom:14px;
+  box-shadow:var(--shadow-sm);
+  transition:background 500ms,border-color 500ms,box-shadow 500ms;
+  flex-wrap:wrap;
+}
+body.chaos .game-bar{box-shadow:0 0 20px rgba(255,60,172,.1),var(--shadow-sm);}
+
+/* Level badge */
+.level-badge {
+  display:flex; align-items:center; justify-content:center;
+  width:44px; height:44px; border-radius:50%;
+  background:linear-gradient(135deg,var(--xp-color),#f97316);
+  color:#fff; font-family:var(--font-mono); font-size:13px; font-weight:500;
+  flex-shrink:0; position:relative;
+  box-shadow:0 3px 12px var(--xp-glow);
+  transition:transform 300ms,box-shadow 300ms;
+}
+.level-badge:hover{transform:scale(1.1);}
+.level-badge .level-num{font-size:16px;font-weight:500;line-height:1;}
+.level-badge .level-lbl{font-size:7px;position:absolute;bottom:5px;letter-spacing:.08em;opacity:.85;}
+
+/* XP section */
+.xp-section{flex:1;min-width:100px;}
+.xp-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.xp-title{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);}
+.xp-values{font-family:var(--font-mono);font-size:11px;color:var(--xp-color);}
+.xp-bar-track{height:6px;background:var(--bg2);border-radius:var(--radius-full);overflow:hidden;}
+.xp-bar-fill{height:100%;border-radius:var(--radius-full);background:linear-gradient(90deg,var(--xp-color),#f97316);transition:width 600ms cubic-bezier(.34,1.2,.64,1);position:relative;}
+.xp-bar-fill::after{content:'';position:absolute;top:0;right:0;width:8px;height:100%;background:rgba(255,255,255,.4);border-radius:var(--radius-full);animation:xp-shine 2s ease-in-out infinite;}
+@keyframes xp-shine{0%,100%{opacity:0}50%{opacity:1}}
+
+/* Streak */
+.streak-badge {
+  display:flex; flex-direction:column; align-items:center; gap:2px;
+  padding:6px 12px; border-radius:var(--radius-md);
+  background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.15);
+  transition:all 400ms;
+  cursor:default;
+}
+body.chaos .streak-badge{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.25);}
+.streak-fire{font-size:18px;line-height:1;}
+.streak-count{font-family:var(--font-mono);font-size:14px;font-weight:500;color:var(--streak-color);line-height:1;}
+.streak-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);}
+.streak-badge.on-fire{animation:streak-pulse 600ms ease-in-out;}
+@keyframes streak-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+
+/* ══════════════════════════════════════
+   DAILY CHALLENGE
+══════════════════════════════════════ */
+.daily-challenge {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:14px 18px;
+  margin-bottom:14px;
+  display:flex; align-items:center; gap:14px;
+  transition:background 500ms,border-color 500ms;
+  cursor:pointer; position:relative; overflow:hidden;
+}
+.daily-challenge:hover{border-color:var(--accent);}
+.daily-challenge::before{content:'';position:absolute;top:0;left:0;height:100%;width:3px;background:linear-gradient(180deg,var(--accent),#00d4ff);border-radius:2px 0 0 2px;}
+body.chaos .daily-challenge::before{background:linear-gradient(180deg,#ff3cac,#784cff);}
+.challenge-icon{font-size:26px;flex-shrink:0;}
+.challenge-content{flex:1;}
+.challenge-title{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:2px;}
+body.chaos .challenge-title{color:var(--accent);}
+.challenge-desc{font-size:13px;font-weight:400;color:var(--text-main);}
+.challenge-progress-wrap{margin-top:6px;}
+.challenge-progress-track{height:4px;background:var(--bg2);border-radius:var(--radius-full);overflow:hidden;}
+.challenge-progress-fill{height:100%;border-radius:var(--radius-full);background:var(--accent);transition:width 500ms cubic-bezier(.34,1.2,.64,1);}
+.challenge-status{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:4px;}
+.challenge-complete-badge{display:none;padding:4px 10px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;border-radius:var(--radius-full);font-size:11px;font-weight:600;flex-shrink:0;}
+.challenge-complete-badge.show{display:flex;align-items:center;gap:4px;}
+
+/* ══════════════════════════════════════
+   MAIN CARD
+══════════════════════════════════════ */
+.card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:28px 28px 24px;
+  box-shadow:var(--shadow-md);
+  transition:background 500ms,border-color 500ms,box-shadow 500ms;
+  position:relative;
+}
+body.chaos .card::after{content:'';position:absolute;inset:-1.5px;border-radius:calc(var(--radius-lg) + 1px);background:linear-gradient(135deg,#ff3cac,#784cff,#00d4ff,#ff3cac);background-size:300% 300%;animation:border-spin 3s linear infinite;z-index:-1;}
+@keyframes border-spin{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+
+/* ── RANGE INPUTS ── */
+.range-section{margin-bottom:22px;}
+.range-label{display:block;font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;transition:color 400ms,letter-spacing 400ms;}
+body.chaos .range-label{color:var(--accent);letter-spacing:.2em;text-shadow:0 0 8px var(--accent);}
+.range-inputs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;}
+.range-divider{font-size:18px;color:var(--border2);text-align:center;user-select:none;transition:color 400ms;}
+body.chaos .range-divider{color:var(--accent);text-shadow:0 0 10px var(--accent);animation:divider-pulse 1.5s ease-in-out infinite alternate;}
+@keyframes divider-pulse{from{transform:scaleX(.8);opacity:.7}to{transform:scaleX(1.2);opacity:1}}
+.input-group{display:flex;flex-direction:column;gap:4px;}
+.input-hint{font-size:10px;color:var(--text-muted);font-family:var(--font-mono);letter-spacing:.06em;text-transform:uppercase;padding-left:2px;}
+.num-input{width:100%;padding:12px 12px;font-family:var(--font-mono);font-size:20px;font-weight:500;color:var(--text-main);background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--radius-md);outline:none;text-align:center;transition:border-color var(--transition),box-shadow var(--transition),background 500ms,color 500ms;-moz-appearance:textfield;appearance:textfield;}
+.num-input::-webkit-inner-spin-button,.num-input::-webkit-outer-spin-button{-webkit-appearance:none;}
+.num-input:focus{border-color:var(--accent);background:var(--surface);box-shadow:var(--shadow-focus);}
+.num-input.error{border-color:#f04438;box-shadow:0 0 0 3px rgba(240,68,56,.12);}
+.error-msg{margin-top:8px;font-size:12px;color:#f04438;min-height:14px;}
+
+/* ── GENERATE BUTTON ── */
+.btn-generate{width:100%;padding:15px 24px;font-family:var(--font-body);font-size:16px;font-weight:500;color:#fff;background:var(--accent);border:none;border-radius:var(--radius-md);cursor:pointer;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;transition:background 500ms,transform 150ms,box-shadow 300ms,font-family 400ms,letter-spacing 400ms,border-radius 400ms,font-size 300ms;}
+.btn-generate:hover{background:var(--accent-dark);box-shadow:0 4px 24px var(--accent-glow);transform:translateY(-2px);}
+.btn-generate:active{transform:translateY(0);}
+body.chaos .btn-generate{font-family:var(--font-chaos);letter-spacing:.12em;font-size:17px;border-radius:8px;background:linear-gradient(135deg,#ff3cac 0%,#784cff 50%,#00d4ff 100%);background-size:200% 200%;animation:btn-gradient 2s ease infinite;}
+body.chaos .btn-generate:hover{box-shadow:0 6px 30px rgba(255,60,172,.5),0 0 60px rgba(120,76,255,.3);transform:translateY(-3px) scale(1.01);}
+@keyframes btn-gradient{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.btn-icon{font-size:18px;line-height:1;}
+body.chaos .btn-icon{animation:spin-idle 3s linear infinite;}
+@keyframes spin-idle{to{transform:rotate(360deg)}}
+.btn-generate .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.28);transform:scale(0);animation:ripple-anim 500ms linear;pointer-events:none;}
+@keyframes ripple-anim{to{transform:scale(4);opacity:0}}
+
+/* ── RESULT BOX ── */
+.result-section{margin-top:22px;}
+.result-box{background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--radius-md);padding:24px 20px 20px;text-align:center;position:relative;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background 500ms,border-color 500ms,box-shadow 400ms;}
+.result-box.has-result{border-color:rgba(26,107,255,.2);background:linear-gradient(135deg,#f7f9ff 0%,#f0f5ff 100%);}
+body.chaos .result-box.has-result{background:linear-gradient(135deg,rgba(255,60,172,.05) 0%,rgba(120,76,255,.08) 100%);border-color:var(--accent);box-shadow:0 0 30px rgba(255,60,172,.15),inset 0 0 20px rgba(255,60,172,.05);}
+.result-number{font-family:var(--font-mono);font-size:clamp(40px,11vw,64px);font-weight:500;color:var(--text-main);letter-spacing:-.03em;line-height:1;transition:color 400ms,font-family 400ms;}
+body.chaos .result-number{font-family:var(--font-chaos);font-size:clamp(44px,13vw,76px);letter-spacing:.02em;background:linear-gradient(135deg,#ff3cac,#784cff,#00d4ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:number-glow 2s ease-in-out infinite alternate;}
+@keyframes number-glow{from{filter:drop-shadow(0 0 10px rgba(255,60,172,.4))}to{filter:drop-shadow(0 0 30px rgba(255,60,172,.9)) drop-shadow(0 0 60px rgba(120,76,255,.4))}}
+.result-number.animate{animation:pop-in 350ms cubic-bezier(.34,1.56,.64,1) forwards;}
+body.chaos .result-number.animate{animation:chaos-pop 500ms cubic-bezier(.34,1.56,.64,1) forwards;}
+@keyframes pop-in{0%{opacity:0;transform:scale(.72) translateY(8px)}60%{opacity:1}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes chaos-pop{0%{opacity:0;transform:scale(.5) rotate(-10deg) translateY(20px);filter:blur(8px)}40%{opacity:.8;transform:scale(1.2) rotate(3deg) translateY(-5px);filter:blur(2px)}70%{transform:scale(.95) rotate(-1deg);filter:blur(0)}100%{opacity:1;transform:scale(1) rotate(0) translateY(0);filter:blur(0)}}
+.result-empty{font-size:14px;color:var(--text-muted);font-weight:300;}
+.result-range-hint{margin-top:4px;font-size:11px;color:var(--text-muted);font-family:var(--font-mono);letter-spacing:.06em;}
+
+/* Lucky number flash */
+.lucky-flash{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font-size:11px;font-weight:600;padding:4px 12px;border-radius:var(--radius-full);letter-spacing:.06em;opacity:0;pointer-events:none;white-space:nowrap;}
+.lucky-flash.show{animation:lucky-appear 2.5s ease forwards;}
+@keyframes lucky-appear{0%{opacity:0;transform:translateX(-50%) translateY(6px)}15%{opacity:1;transform:translateX(-50%) translateY(0)}75%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-8px)}}
+
+/* Copy btn */
+.btn-copy{position:absolute;bottom:10px;right:10px;display:flex;align-items:center;gap:5px;padding:5px 11px;font-family:var(--font-body);font-size:12px;font-weight:500;color:var(--accent);background:var(--accent-soft);border:1px solid rgba(26,107,255,.15);border-radius:var(--radius-full);cursor:pointer;opacity:0;pointer-events:none;transition:background var(--transition),transform var(--transition),opacity var(--transition),color 400ms,box-shadow 300ms;}
+.result-box.has-result .btn-copy{opacity:1;pointer-events:auto;}
+.btn-copy:hover{transform:translateY(-1px);}
+body.chaos .btn-copy:hover{box-shadow:0 0 12px var(--accent-glow);}
+.btn-copy.copied{color:#15803d;background:#dcfce7;border-color:rgba(21,128,61,.15);}
+body.chaos .btn-copy.copied{color:#fff;background:linear-gradient(135deg,#00c853,#00e676);border-color:transparent;box-shadow:0 0 15px rgba(0,200,83,.5);}
+
+/* ══════════════════════════════════════
+   ACHIEVEMENTS PANEL
+══════════════════════════════════════ */
+.achievements-section{margin-top:16px;}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.section-title{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);display:flex;align-items:center;gap:6px;transition:color 400ms,text-shadow 400ms;}
+body.chaos .section-title{color:var(--accent);text-shadow:0 0 8px var(--accent);letter-spacing:.2em;}
+.section-action{font-size:11px;color:var(--text-muted);cursor:pointer;text-decoration:underline;text-underline-offset:2px;background:none;border:none;font-family:var(--font-body);transition:color var(--transition);}
+.section-action:hover{color:var(--accent);}
+
+.badges-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+@media(max-width:400px){.badges-grid{grid-template-columns:repeat(3,1fr);}}
+
+.badge-item{
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  padding:10px 6px;
+  background:var(--surface);border:1.5px solid var(--border);
+  border-radius:var(--radius-md); cursor:default;
+  transition:all 300ms; position:relative; overflow:hidden;
+}
+.badge-item.locked{opacity:.38;filter:grayscale(1);}
+.badge-item.unlocked{border-color:var(--xp-color);background:linear-gradient(135deg,rgba(245,158,11,.05),rgba(249,115,22,.05));}
+body.chaos .badge-item.unlocked{border-color:var(--accent);background:linear-gradient(135px,rgba(255,60,172,.07),rgba(120,76,255,.07));}
+.badge-item.unlocked:hover{transform:translateY(-2px);box-shadow:0 4px 14px var(--xp-glow);}
+body.chaos .badge-item.unlocked:hover{box-shadow:0 4px 14px var(--accent-glow);}
+.badge-emoji{font-size:22px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.1));}
+.badge-item.locked .badge-emoji{filter:grayscale(1) opacity(.4);}
+.badge-name{font-size:9px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);text-align:center;line-height:1.2;}
+.badge-item.unlocked .badge-name{color:var(--text-sub);}
+.badge-new{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#ef4444;border:1.5px solid var(--surface);animation:badge-new-pulse 1.5s ease-in-out infinite;}
+@keyframes badge-new-pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(239,68,68,.5)}50%{transform:scale(1.2);box-shadow:0 0 0 4px rgba(239,68,68,0)}}
+.badge-tooltip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--text-main);color:var(--bg);font-size:10px;white-space:nowrap;padding:4px 8px;border-radius:var(--radius-sm);opacity:0;pointer-events:none;transition:opacity 200ms;z-index:10;}
+.badge-tooltip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:4px solid transparent;border-top-color:var(--text-main);}
+.badge-item:hover .badge-tooltip{opacity:1;}
+
+/* Achievement toast */
+.achievement-toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);
+  background:var(--surface);border:1.5px solid var(--xp-color);
+  border-radius:var(--radius-lg);padding:14px 20px;
+  display:flex;align-items:center;gap:12px;
+  box-shadow:0 8px 30px rgba(0,0,0,.15),0 0 0 1px var(--xp-color);
+  z-index:2000;opacity:0;transition:transform 500ms cubic-bezier(.34,1.2,.64,1),opacity 400ms;
+  max-width:320px; width:calc(100% - 32px);
+  pointer-events:none;
+}
+.achievement-toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+.toast-icon{font-size:28px;flex-shrink:0;}
+.toast-content{}
+.toast-label{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--xp-color);margin-bottom:2px;}
+.toast-title{font-size:14px;font-weight:600;color:var(--text-main);}
+.toast-desc{font-size:12px;color:var(--text-muted);margin-top:1px;}
+
+/* XP gained float */
+.xp-float{
+  position:fixed;font-family:var(--font-mono);font-weight:500;
+  color:var(--xp-color);font-size:15px;pointer-events:none;z-index:1500;
+  text-shadow:0 2px 8px var(--xp-glow);
+  animation:xp-rise 1.4s ease-out forwards;
+}
+@keyframes xp-rise{0%{opacity:1;transform:translateY(0) scale(1)}60%{opacity:1}100%{opacity:0;transform:translateY(-70px) scale(.8)}}
+
+/* Level up banner */
+.levelup-banner{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);
+  background:linear-gradient(135deg,var(--xp-color),#f97316);
+  color:#fff;font-family:var(--font-chaos);font-size:clamp(28px,6vw,48px);
+  letter-spacing:.08em;
+  padding:20px 40px;border-radius:var(--radius-lg);
+  box-shadow:0 20px 60px rgba(245,158,11,.5);
+  z-index:2001;opacity:0;pointer-events:none;
+  transition:transform 400ms cubic-bezier(.34,1.56,.64,1),opacity 300ms;
+  white-space:nowrap;
+  text-align:center;
+}
+.levelup-banner.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+.levelup-sub{font-family:var(--font-body);font-size:14px;font-weight:400;opacity:.85;margin-top:4px;}
+
+/* ── STATS ROW ── */
+.stats-row{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  margin-top:14px;
+}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-md);padding:12px 10px;text-align:center;
+  transition:background 500ms,border-color 500ms;
+}
+.stat-value{font-family:var(--font-mono);font-size:20px;font-weight:500;color:var(--text-main);line-height:1;margin-bottom:3px;}
+.stat-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);}
+
+/* ── HISTORY ── */
+.history-section{margin-top:16px;}
+.history-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.history-label{font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);transition:color 400ms,text-shadow 400ms,letter-spacing 400ms;}
+body.chaos .history-label{color:var(--accent);text-shadow:0 0 8px var(--accent);letter-spacing:.2em;}
+.btn-clear{font-size:11px;color:var(--text-muted);background:none;border:none;cursor:pointer;font-family:var(--font-body);text-decoration:underline;text-underline-offset:2px;transition:color var(--transition);}
+.btn-clear:hover{color:var(--text-sub);}
+.history-list{display:flex;flex-wrap:wrap;gap:7px;list-style:none;}
+.history-item{display:inline-flex;align-items:center;padding:4px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-full);font-family:var(--font-mono);font-size:13px;color:var(--text-sub);cursor:default;animation:fade-slide-in 250ms ease forwards;transition:border-color var(--transition),color var(--transition),box-shadow 300ms,background 500ms;}
+.history-item:hover{border-color:var(--accent);color:var(--accent);}
+body.chaos .history-item{animation:chaos-history-in 350ms cubic-bezier(.34,1.56,.64,1) forwards;}
+body.chaos .history-item:hover{box-shadow:0 0 10px var(--accent-glow);}
+@keyframes fade-slide-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes chaos-history-in{from{opacity:0;transform:scale(.5) rotate(-8deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.history-empty{font-size:13px;color:var(--text-muted);font-style:italic;}
+
+/* ── FOOTER ── */
+.site-footer{margin-top:32px;text-align:center;}
+.feature-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:16px;}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-full);font-size:11px;color:var(--text-muted);box-shadow:var(--shadow-sm);transition:background 500ms,border-color 400ms,color 400ms,box-shadow 300ms;}
+body.chaos .pill:hover{border-color:var(--accent);color:var(--accent);box-shadow:0 0 8px var(--accent-glow);}
+.pill-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);opacity:.6;transition:background 400ms,box-shadow 400ms;}
+body.chaos .pill-dot{opacity:1;box-shadow:0 0 4px var(--accent);}
+.footer-note{font-size:11px;color:var(--border2);letter-spacing:.04em;}
+
+/* ── CONFETTI + PARTICLES ── */
+.confetti-piece{position:fixed;pointer-events:none;z-index:1000;animation:confetti-fall linear forwards;}
+@keyframes confetti-fall{0%{transform:translateY(-10px) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+.ambient-particle{position:fixed;border-radius:50%;pointer-events:none;z-index:998;animation:float-particle linear forwards;}
+@keyframes float-particle{0%{transform:translateY(100vh) scale(0) rotate(0deg);opacity:0}10%{opacity:1}90%{opacity:.8}100%{transform:translateY(-20vh) scale(1) rotate(720deg);opacity:0}}
+
+@media(max-width:480px){
+  .card{padding:20px 16px 18px;}
+  .game-bar{gap:8px;padding:10px 14px;}
+  .mode-toggle{top:12px;right:12px;padding:7px 12px 7px 10px;font-size:12px;}
+  .badges-grid{grid-template-columns:repeat(4,1fr);}
+  .stats-row{grid-template-columns:repeat(3,1fr);}
+}
+</style>
 </head>
 <body>
 
-  <!-- Canvas for ring burst effects -->
-  <canvas id="chaos-canvas"></canvas>
+<canvas id="chaos-canvas"></canvas>
 
-  <!-- ===== ZEN / CHAOS TOGGLE ===== -->
-  <button class="mode-toggle" id="mode-toggle" aria-label="Toggle between Zen and Chaos mode">
-    <div class="toggle-track">
-      <div class="toggle-thumb">✦</div>
+<!-- Achievement toast -->
+<div class="achievement-toast" id="achievement-toast">
+  <div class="toast-icon" id="toast-icon">🏆</div>
+  <div class="toast-content">
+    <div class="toast-label">Achievement Unlocked!</div>
+    <div class="toast-title" id="toast-title">First Roll</div>
+    <div class="toast-desc"  id="toast-desc">You generated your first number!</div>
+  </div>
+</div>
+
+<!-- Level-up banner -->
+<div class="levelup-banner" id="levelup-banner">
+  <div id="levelup-text">LEVEL UP!</div>
+  <div class="levelup-sub" id="levelup-sub">You reached Level 2</div>
+</div>
+
+<!-- Mode toggle -->
+<button class="mode-toggle" id="mode-toggle" aria-label="Toggle Zen/Chaos mode">
+  <div class="toggle-track"><div class="toggle-thumb">✦</div></div>
+  <span class="toggle-label-zen">Go Crazy 🎲</span>
+  <span class="toggle-label-chaos">Go Zen 🧘</span>
+</button>
+
+<div class="page-wrapper">
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="logo-mark">
+      <span class="logo-dot"></span>
+      <span class="logo-text">NumGen</span>
+      <span class="logo-dot"></span>
     </div>
-    <span class="toggle-label-zen">Go Crazy 🎲</span>
-    <span class="toggle-label-chaos">Go Zen 🧘</span>
-  </button>
+    <h1 class="site-title" id="site-title">Random <em>Number</em><br>Generator</h1>
+    <p class="site-subtitle" id="site-subtitle">Clean. Instant. Zero dependencies.</p>
+  </header>
 
-  <div class="page-wrapper">
-
-    <!-- ===== HEADER ===== -->
-    <header class="site-header">
-      <div class="logo-mark">
-        <span class="logo-dot"></span>
-        <span class="logo-text">NumGen</span>
-        <span class="logo-dot"></span>
+  <!-- GAME BAR -->
+  <div class="game-bar">
+    <div class="level-badge" id="level-badge" title="Your current level">
+      <span class="level-num" id="level-num">1</span>
+      <span class="level-lbl">LVL</span>
+    </div>
+    <div class="xp-section">
+      <div class="xp-header">
+        <span class="xp-title">Experience</span>
+        <span class="xp-values"><span id="xp-current">0</span> / <span id="xp-needed">50</span> XP</span>
       </div>
-      <h1 class="site-title" id="site-title">
-        Random <em>Number</em><br>Generator
-      </h1>
-      <p class="site-subtitle" id="site-subtitle">Clean. Instant. Zero dependencies.</p>
-    </header>
-
-    <!-- ===== CARD ===== -->
-    <main class="card" role="main">
-
-      <!-- Range inputs -->
-      <section class="range-section" aria-label="Range selection">
-        <label class="range-label">Select your range</label>
-        <div class="range-inputs">
-          <div class="input-group">
-            <input class="num-input" id="input-min" type="number" value="1"
-              aria-label="Minimum value" inputmode="numeric" />
-            <span class="input-hint">Min</span>
-          </div>
-          <span class="range-divider" aria-hidden="true">→</span>
-          <div class="input-group">
-            <input class="num-input" id="input-max" type="number" value="100"
-              aria-label="Maximum value" inputmode="numeric" />
-            <span class="input-hint">Max</span>
-          </div>
-        </div>
-        <p class="error-msg" id="error-msg" role="alert" aria-live="polite"></p>
-      </section>
-
-      <!-- Generate button -->
-      <button class="btn-generate" id="btn-generate" aria-label="Generate random number">
-        <span class="btn-icon" id="btn-icon" aria-hidden="true">⟳</span>
-        <span id="btn-label">Generate Number</span>
-      </button>
-
-      <!-- Result -->
-      <section class="result-section" aria-label="Generated result">
-        <div class="result-box" id="result-box" role="status" aria-live="polite">
-          <p class="result-empty" id="result-empty">Your number will appear here</p>
-          <span class="result-number" id="result-number" style="display:none;"></span>
-          <span class="result-range-hint" id="result-range-hint" style="display:none;"></span>
-          <button class="btn-copy" id="btn-copy" aria-label="Copy number to clipboard">
-            <span id="copy-icon">⎘</span>
-            <span id="copy-label">Copy</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- History -->
-      <section class="history-section" aria-label="History">
-        <div class="history-header">
-          <span class="history-label">Recent</span>
-          <button class="btn-clear" id="btn-clear">Clear</button>
-        </div>
-        <ul class="history-list" id="history-list">
-          <li class="history-empty">No numbers generated yet.</li>
-        </ul>
-      </section>
-
-    </main>
-
-    <!-- ===== FOOTER ===== -->
-    <footer class="site-footer">
-      <div class="feature-pills" role="list">
-        <span class="pill" role="listitem"><span class="pill-dot"></span>Custom Range</span>
-        <span class="pill" role="listitem"><span class="pill-dot"></span>Clipboard Integration</span>
-        <span class="pill" role="listitem"><span class="pill-dot"></span>History Tracking</span>
-        <span class="pill" role="listitem"><span class="pill-dot"></span>Fully Responsive</span>
-        <span class="pill" role="listitem"><span class="pill-dot"></span>Zero Dependencies</span>
-      </div>
-      <p class="footer-note">100% Vanilla HTML · CSS · JavaScript</p>
-    </footer>
-
+      <div class="xp-bar-track"><div class="xp-bar-fill" id="xp-bar" style="width:0%"></div></div>
+    </div>
+    <div class="streak-badge" id="streak-badge" title="Current roll streak">
+      <span class="streak-fire" id="streak-fire">🔥</span>
+      <span class="streak-count" id="streak-count">0</span>
+      <span class="streak-lbl">Streak</span>
+    </div>
   </div>
 
-  <!-- =============================================
-       JAVASCRIPT
-  ============================================= -->
-  <script>
-    /* ── DOM ── */
-    const inputMin     = document.getElementById('input-min');
-    const inputMax     = document.getElementById('input-max');
-    const btnGenerate  = document.getElementById('btn-generate');
-    const btnIcon      = document.getElementById('btn-icon');
-    const btnLabelEl   = document.getElementById('btn-label');
-    const resultBox    = document.getElementById('result-box');
-    const resultEmpty  = document.getElementById('result-empty');
-    const resultNum    = document.getElementById('result-number');
-    const resultHint   = document.getElementById('result-range-hint');
-    const btnCopy      = document.getElementById('btn-copy');
-    const copyIcon     = document.getElementById('copy-icon');
-    const copyLabel    = document.getElementById('copy-label');
-    const errorMsg     = document.getElementById('error-msg');
-    const historyList  = document.getElementById('history-list');
-    const btnClear     = document.getElementById('btn-clear');
-    const modeToggle   = document.getElementById('mode-toggle');
-    const siteTitle    = document.getElementById('site-title');
-    const siteSubtitle = document.getElementById('site-subtitle');
-    const canvas       = document.getElementById('chaos-canvas');
-    const ctx          = canvas.getContext('2d');
+  <!-- DAILY CHALLENGE -->
+  <div class="daily-challenge" id="daily-challenge" title="Click to load challenge range">
+    <span class="challenge-icon" id="challenge-icon">🎯</span>
+    <div class="challenge-content">
+      <div class="challenge-title">Daily Challenge</div>
+      <div class="challenge-desc" id="challenge-desc">Generate 5 numbers between 1 and 100</div>
+      <div class="challenge-progress-wrap">
+        <div class="challenge-progress-track">
+          <div class="challenge-progress-fill" id="challenge-bar" style="width:0%"></div>
+        </div>
+        <div class="challenge-status" id="challenge-status">0 / 5 generated</div>
+      </div>
+    </div>
+    <div class="challenge-complete-badge" id="challenge-complete">✓ Done!</div>
+  </div>
 
-    /* ── State ── */
-    const MAX_HISTORY = 5;
-    let numHistory = [];
-    let lastNumber = null;
-    let isChaos = false;
-    let titleTimer = null;
-    let particleTimer = null;
+  <!-- MAIN CARD -->
+  <main class="card" role="main">
 
-    /* ── Chaos copy pools ── */
-    const chaosTitles    = ['CHAOS MODE 🔥', 'BRAIN BLAST ⚡', 'DOPAMINE HIT 💥', 'LUCKY NUMBERS 🎰'];
-    const chaosSubtitles = ['🔥 GO NUTS. HIT THE BUTTON. 🔥', '⚡ MAX DOPAMINE ACTIVATED ⚡', '🎰 SPIN THE WHEEL 🎰', '💥 NUMBERS GO BRRRR 💥'];
-    const confettiColors = ['#ff3cac','#784cff','#00d4ff','#ffdd00','#ff6b35','#00e676','#ff4081','#fff'];
-    let titleIdx = 0;
+    <section class="range-section">
+      <label class="range-label">Select your range</label>
+      <div class="range-inputs">
+        <div class="input-group">
+          <input class="num-input" id="input-min" type="number" value="1" aria-label="Minimum value" inputmode="numeric"/>
+          <span class="input-hint">Min</span>
+        </div>
+        <span class="range-divider" aria-hidden="true">→</span>
+        <div class="input-group">
+          <input class="num-input" id="input-max" type="number" value="100" aria-label="Maximum value" inputmode="numeric"/>
+          <span class="input-hint">Max</span>
+        </div>
+      </div>
+      <p class="error-msg" id="error-msg" role="alert" aria-live="polite"></p>
+    </section>
 
-    /* =============================================
-       CANVAS SETUP & RING BURST
-    ============================================= */
-    function resizeCanvas() {
-      canvas.width  = window.innerWidth;
-      canvas.height = window.innerHeight;
+    <button class="btn-generate" id="btn-generate" aria-label="Generate random number">
+      <span class="btn-icon" id="btn-icon" aria-hidden="true">⟳</span>
+      <span id="btn-label">Generate Number</span>
+    </button>
+
+    <section class="result-section" aria-label="Generated result">
+      <div class="result-box" id="result-box" role="status" aria-live="polite">
+        <div class="lucky-flash" id="lucky-flash">⭐ LUCKY NUMBER!</div>
+        <p class="result-empty" id="result-empty">Your number will appear here</p>
+        <span class="result-number" id="result-number" style="display:none;"></span>
+        <span class="result-range-hint" id="result-range-hint" style="display:none;"></span>
+        <button class="btn-copy" id="btn-copy" aria-label="Copy number to clipboard">
+          <span id="copy-icon">⎘</span><span id="copy-label">Copy</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STATS ROW -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-label">Total Rolls</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-best-streak">0</div>
+        <div class="stat-label">Best Streak</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-lucky">0</div>
+        <div class="stat-label">Lucky Hits</div>
+      </div>
+    </div>
+
+    <!-- ACHIEVEMENTS -->
+    <section class="achievements-section">
+      <div class="section-header">
+        <span class="section-title">🏅 Achievements</span>
+        <button class="section-action" id="btn-reset-game">Reset progress</button>
+      </div>
+      <div class="badges-grid" id="badges-grid"></div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="history-section">
+      <div class="history-header">
+        <span class="history-label">Recent</span>
+        <button class="btn-clear" id="btn-clear">Clear</button>
+      </div>
+      <ul class="history-list" id="history-list">
+        <li class="history-empty">No numbers generated yet.</li>
+      </ul>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="feature-pills" role="list">
+      <span class="pill"><span class="pill-dot"></span>Custom Range</span>
+      <span class="pill"><span class="pill-dot"></span>XP &amp; Levels</span>
+      <span class="pill"><span class="pill-dot"></span>Achievements</span>
+      <span class="pill"><span class="pill-dot"></span>Daily Challenge</span>
+      <span class="pill"><span class="pill-dot"></span>Zero Dependencies</span>
+    </div>
+    <p class="footer-note">100% Vanilla HTML · CSS · JavaScript</p>
+  </footer>
+
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   DOM REFERENCES
+════════════════════════════════════════ */
+const $ = id => document.getElementById(id);
+const inputMin      = $('input-min');
+const inputMax      = $('input-max');
+const btnGenerate   = $('btn-generate');
+const btnIcon       = $('btn-icon');
+const btnLabelEl    = $('btn-label');
+const resultBox     = $('result-box');
+const resultEmpty   = $('result-empty');
+const resultNum     = $('result-number');
+const resultHint    = $('result-range-hint');
+const btnCopy       = $('btn-copy');
+const copyIcon      = $('copy-icon');
+const copyLabel     = $('copy-label');
+const errorMsg      = $('error-msg');
+const historyList   = $('history-list');
+const btnClear      = $('btn-clear');
+const modeToggle    = $('mode-toggle');
+const siteTitle     = $('site-title');
+const siteSubtitle  = $('site-subtitle');
+const canvas        = $('chaos-canvas');
+const ctx           = canvas.getContext('2d');
+// Game UI
+const levelNum      = $('level-num');
+const xpCurrent     = $('xp-current');
+const xpNeeded      = $('xp-needed');
+const xpBar         = $('xp-bar');
+const streakCount   = $('streak-count');
+const streakFire    = $('streak-fire');
+const streakBadge   = $('streak-badge');
+const badgesGrid    = $('badges-grid');
+const statTotal     = $('stat-total');
+const statBestStreak= $('stat-best-streak');
+const statLucky     = $('stat-lucky');
+const luckyFlash    = $('lucky-flash');
+const toastEl       = $('achievement-toast');
+const toastIcon     = $('toast-icon');
+const toastTitle    = $('toast-title');
+const toastDesc     = $('toast-desc');
+const levelupBanner = $('levelup-banner');
+const levelupText   = $('levelup-text');
+const levelupSub    = $('levelup-sub');
+const challengeDesc = $('challenge-desc');
+const challengeBar  = $('challenge-bar');
+const challengeStatus=$('challenge-status');
+const challengeComplete=$('challenge-complete');
+const dailyChallengeEl=$('daily-challenge');
+const btnResetGame  = $('btn-reset-game');
+
+/* ════════════════════════════════════════
+   GAME STATE
+════════════════════════════════════════ */
+const XP_PER_LEVEL = [0,50,120,220,360,550,800,1100,1500,2000,2700];
+function xpForLevel(lvl){ return XP_PER_LEVEL[Math.min(lvl,XP_PER_LEVEL.length-1)] || lvl*600; }
+
+let gs = loadGame();
+
+function defaultGame(){
+  return {
+    xp:0, level:1, totalRolls:0, streak:0, bestStreak:0,
+    luckyHits:0, achievements:{}, challengeDate:'', challengeProgress:0, challengeDone:false,
+    challengeMin:1, challengeMax:100, challengeTarget:5
+  };
+}
+function loadGame(){
+  try{ const d=localStorage.getItem('numgen_gs'); return d?{...defaultGame(),...JSON.parse(d)}:defaultGame(); }
+  catch(e){ return defaultGame(); }
+}
+function saveGame(){ try{ localStorage.setItem('numgen_gs',JSON.stringify(gs)); }catch(e){} }
+
+/* ════════════════════════════════════════
+   ACHIEVEMENT DEFINITIONS
+════════════════════════════════════════ */
+const ACHIEVEMENTS = [
+  { id:'first_roll',    emoji:'🎲', name:'First Roll',    desc:'Generate your first number',                 check:g=>g.totalRolls>=1 },
+  { id:'roll10',        emoji:'🔟', name:'On a Roll',     desc:'Generate 10 numbers',                        check:g=>g.totalRolls>=10 },
+  { id:'roll50',        emoji:'💯', name:'Half Century',  desc:'Generate 50 numbers',                        check:g=>g.totalRolls>=50 },
+  { id:'roll100',       emoji:'🚀', name:'Centurion',     desc:'Generate 100 numbers',                       check:g=>g.totalRolls>=100 },
+  { id:'streak5',       emoji:'🔥', name:'On Fire',       desc:'Get a streak of 5',                          check:g=>g.bestStreak>=5 },
+  { id:'streak10',      emoji:'💥', name:'Unstoppable',   desc:'Get a streak of 10',                         check:g=>g.bestStreak>=10 },
+  { id:'lucky3',        emoji:'⭐', name:'Lucky Star',    desc:'Hit 3 lucky numbers',                        check:g=>g.luckyHits>=3 },
+  { id:'level5',        emoji:'👑', name:'High Roller',   desc:'Reach Level 5',                              check:g=>g.level>=5 },
+  { id:'challenge',     emoji:'🎯', name:'Challenger',    desc:'Complete a daily challenge',                  check:g=>g.challengeDone },
+  { id:'chaos',         emoji:'🌪️', name:'Chaotic',       desc:'Use Chaos mode',                             check:g=>g._usedChaos },
+  { id:'bignum',        emoji:'🔭', name:'Astronomer',    desc:'Generate a number over 1,000,000',            check:g=>g._bigNum },
+  { id:'exactmid',      emoji:'🎯', name:'Bullseye',      desc:'Hit exactly the middle of your range',       check:g=>g._hitMid },
+];
+
+/* ════════════════════════════════════════
+   LUCKY NUMBERS (multiples of 7, 11, palindromes, etc.)
+════════════════════════════════════════ */
+function isLucky(n){
+  const s = String(Math.abs(n));
+  const palindrome = s === s.split('').reverse().join('') && s.length > 1;
+  const repDigit = s.length > 1 && [...s].every(c=>c===s[0]);
+  return n%7===0 || n%11===0 || palindrome || repDigit || n===42 || n===69 || n===777 || n===1337;
+}
+
+/* ════════════════════════════════════════
+   DAILY CHALLENGE
+════════════════════════════════════════ */
+const CHALLENGES = [
+  { icon:'🎯', desc:'Generate 5 numbers between 1 and 100',  min:1,   max:100,  target:5  },
+  { icon:'🌊', desc:'Generate 3 numbers between 500 and 999',min:500, max:999,  target:3  },
+  { icon:'🎪', desc:'Generate 7 numbers between 1 and 50',   min:1,   max:50,   target:7  },
+  { icon:'🏔️', desc:'Generate 4 numbers between 1000 and 9999',min:1000,max:9999,target:4},
+  { icon:'🎰', desc:'Generate 10 numbers between 1 and 10',  min:1,   max:10,   target:10 },
+  { icon:'🌟', desc:'Generate 6 numbers between 1 and 1000', min:1,   max:1000, target:6  },
+];
+
+function getTodayKey(){ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }
+
+function initDailyChallenge(){
+  const today = getTodayKey();
+  if(gs.challengeDate !== today){
+    gs.challengeDate = today;
+    gs.challengeProgress = 0;
+    gs.challengeDone = false;
+    // Pick challenge based on day
+    const d = new Date(); const idx = d.getDate() % CHALLENGES.length;
+    const c = CHALLENGES[idx];
+    gs.challengeMin = c.min; gs.challengeMax = c.max; gs.challengeTarget = c.target;
+    $('challenge-icon').textContent = c.icon;
+    challengeDesc.textContent = c.desc;
+    saveGame();
+  } else {
+    // restore
+    const idx = new Date().getDate() % CHALLENGES.length;
+    $('challenge-icon').textContent = CHALLENGES[idx].icon;
+    challengeDesc.textContent = CHALLENGES[idx].desc;
+  }
+  updateChallengeUI();
+}
+
+function checkChallenge(num){
+  if(gs.challengeDone) return;
+  if(num >= gs.challengeMin && num <= gs.challengeMax){
+    gs.challengeProgress = Math.min(gs.challengeProgress+1, gs.challengeTarget);
+    if(gs.challengeProgress >= gs.challengeTarget){
+      gs.challengeDone = true;
+      gs.achievements['challenge'] = true;
+      showToast('🎯','Challenge Complete!','Daily challenge finished! +50 XP bonus');
+      addXP(50);
+      if(isChaos) launchConfetti(60);
     }
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
+    saveGame();
+    updateChallengeUI();
+  }
+}
 
-    let rings = [];
+function updateChallengeUI(){
+  const pct = gs.challengeDone ? 100 : (gs.challengeProgress / gs.challengeTarget)*100;
+  challengeBar.style.width = pct+'%';
+  challengeStatus.textContent = gs.challengeDone
+    ? '✓ Completed today!'
+    : `${gs.challengeProgress} / ${gs.challengeTarget} generated`;
+  challengeComplete.className = 'challenge-complete-badge' + (gs.challengeDone?' show':'');
+}
 
-    function addRing(x, y, color) {
-      rings.push({ x, y, r: 0,
-        maxR: Math.max(window.innerWidth, window.innerHeight) * 0.9,
-        alpha: 0.9,
-        color: color || confettiColors[Math.floor(Math.random() * confettiColors.length)]
-      });
+dailyChallengeEl.addEventListener('click',()=>{
+  if(!gs.challengeDone){
+    inputMin.value = gs.challengeMin;
+    inputMax.value = gs.challengeMax;
+    inputMin.classList.add('focus-flash');
+    inputMax.classList.add('focus-flash');
+    setTimeout(()=>{ inputMin.classList.remove('focus-flash'); inputMax.classList.remove('focus-flash'); },600);
+  }
+});
+
+/* ════════════════════════════════════════
+   XP + LEVELING
+════════════════════════════════════════ */
+function addXP(amount, originEl){
+  gs.xp += amount;
+  // Float XP label
+  if(originEl){
+    const rect = originEl.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className='xp-float';
+    el.textContent=`+${amount} XP`;
+    el.style.cssText=`left:${rect.left+rect.width/2}px;top:${rect.top}px;`;
+    document.body.appendChild(el);
+    el.addEventListener('animationend',()=>el.remove());
+  }
+  // Level up check
+  let levelled = false;
+  while(gs.xp >= xpForLevel(gs.level)){
+    gs.xp -= xpForLevel(gs.level);
+    gs.level++;
+    levelled = true;
+  }
+  if(levelled) showLevelUp(gs.level);
+  updateGameUI();
+  saveGame();
+}
+
+function showLevelUp(lvl){
+  levelupText.textContent = 'LEVEL UP!';
+  levelupSub.textContent  = `You reached Level ${lvl}`;
+  levelupBanner.classList.add('show');
+  if(isChaos) launchConfetti(80);
+  else launchConfetti(40);
+  setTimeout(()=>levelupBanner.classList.remove('show'),2200);
+}
+
+function updateGameUI(){
+  const needed = xpForLevel(gs.level);
+  const pct = Math.min((gs.xp / needed)*100, 100);
+  levelNum.textContent = gs.level;
+  xpCurrent.textContent = gs.xp;
+  xpNeeded.textContent  = needed;
+  xpBar.style.width     = pct+'%';
+  streakCount.textContent = gs.streak;
+  streakFire.textContent  = gs.streak >= 10 ? '🌋' : gs.streak >= 5 ? '🔥' : gs.streak > 0 ? '🔥' : '💤';
+  statTotal.textContent       = gs.totalRolls;
+  statBestStreak.textContent  = gs.bestStreak;
+  statLucky.textContent       = gs.luckyHits;
+}
+
+/* ════════════════════════════════════════
+   ACHIEVEMENTS
+════════════════════════════════════════ */
+let newBadges = new Set();
+
+function checkAchievements(){
+  ACHIEVEMENTS.forEach(a=>{
+    if(!gs.achievements[a.id] && a.check(gs)){
+      gs.achievements[a.id] = true;
+      newBadges.add(a.id);
+      showToast(a.emoji, a.name, a.desc);
+      addXP(25);
     }
+  });
+  renderBadges();
+  saveGame();
+}
 
-    (function animateCanvas() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      rings = rings.filter(r => r.alpha > 0.01);
-      rings.forEach(ring => {
-        ctx.beginPath();
-        ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
-        ctx.strokeStyle = ring.color;
-        ctx.globalAlpha = ring.alpha;
-        ctx.lineWidth   = 2.5;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        ring.r     += 14;
-        ring.alpha -= 0.02;
-      });
-      requestAnimationFrame(animateCanvas);
-    })();
+function renderBadges(){
+  badgesGrid.innerHTML='';
+  ACHIEVEMENTS.forEach(a=>{
+    const unlocked = !!gs.achievements[a.id];
+    const isNew    = newBadges.has(a.id);
+    const div = document.createElement('div');
+    div.className = 'badge-item' + (unlocked?' unlocked':' locked');
+    div.innerHTML = `
+      ${isNew?'<span class="badge-new"></span>':''}
+      <span class="badge-emoji">${a.emoji}</span>
+      <span class="badge-name">${a.name}</span>
+      <div class="badge-tooltip">${unlocked ? a.desc : '???'}</div>
+    `;
+    div.addEventListener('click',()=>{ if(isNew){ newBadges.delete(a.id); renderBadges(); }});
+    badgesGrid.appendChild(div);
+  });
+}
 
-    /* =============================================
-       CONFETTI BURST
-    ============================================= */
-    function launchConfetti(count) {
-      count = count || 55;
-      for (let i = 0; i < count; i++) {
-        const piece  = document.createElement('div');
-        piece.className = 'confetti-piece';
-        const color  = confettiColors[Math.floor(Math.random() * confettiColors.length)];
-        const size   = 5 + Math.random() * 9;
-        const shape  = Math.random() > 0.5 ? '2px' : '50%';
-        const left   = Math.random() * 100;
-        const delay  = Math.random() * 700;
-        const dur    = 900 + Math.random() * 1400;
-        piece.style.cssText = `
-          left:${left}vw; top:-10px;
-          width:${size}px; height:${size}px;
-          background:${color}; border-radius:${shape};
-          animation-delay:${delay}ms; animation-duration:${dur}ms;
-        `;
-        document.body.appendChild(piece);
-        piece.addEventListener('animationend', () => piece.remove());
-      }
-    }
+/* ════════════════════════════════════════
+   TOAST
+════════════════════════════════════════ */
+let toastTimer=null;
+function showToast(icon,title,desc){
+  clearTimeout(toastTimer);
+  toastIcon.textContent  = icon;
+  toastTitle.textContent = title;
+  toastDesc.textContent  = desc;
+  toastEl.classList.add('show');
+  toastTimer = setTimeout(()=>toastEl.classList.remove('show'),3500);
+}
 
-    /* =============================================
-       AMBIENT PARTICLES
-    ============================================= */
-    function spawnParticle() {
-      if (!isChaos) return;
-      const p = document.createElement('div');
-      p.className = 'ambient-particle';
-      const color = confettiColors[Math.floor(Math.random() * confettiColors.length)];
-      const size  = 3 + Math.random() * 7;
-      const dur   = 4500 + Math.random() * 5500;
-      p.style.cssText = `
-        left:${Math.random() * 100}vw;
-        width:${size}px; height:${size}px;
-        background:${color};
-        box-shadow: 0 0 ${size * 2}px ${color};
-        animation-duration:${dur}ms;
-      `;
-      document.body.appendChild(p);
-      setTimeout(() => p.remove(), dur + 200);
-    }
+/* ════════════════════════════════════════
+   CANVAS / RINGS
+════════════════════════════════════════ */
+function resizeCanvas(){ canvas.width=innerWidth; canvas.height=innerHeight; }
+resizeCanvas(); window.addEventListener('resize',resizeCanvas);
+let rings=[];
+function addRing(x,y,color){ rings.push({x,y,r:0,alpha:.9,color:color||confettiColors[Math.floor(Math.random()*confettiColors.length)]}); }
+(function animCanvas(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  rings=rings.filter(r=>r.alpha>0.01);
+  rings.forEach(r=>{
+    ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,Math.PI*2);
+    ctx.strokeStyle=r.color; ctx.globalAlpha=r.alpha; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.globalAlpha=1; r.r+=14; r.alpha-=.02;
+  });
+  requestAnimationFrame(animCanvas);
+})();
 
-    function startParticles() {
-      stopParticles();
-      for (let i = 0; i < 10; i++) setTimeout(spawnParticle, i * 100);
-      particleTimer = setInterval(spawnParticle, 320);
-    }
+/* ════════════════════════════════════════
+   CONFETTI + PARTICLES
+════════════════════════════════════════ */
+const confettiColors=['#ff3cac','#784cff','#00d4ff','#ffdd00','#ff6b35','#00e676','#ff4081','#fff'];
 
-    function stopParticles() {
-      clearInterval(particleTimer);
-      particleTimer = null;
-      document.querySelectorAll('.ambient-particle').forEach(p => p.remove());
-    }
+function launchConfetti(count){
+  count=count||55;
+  for(let i=0;i<count;i++){
+    const p=document.createElement('div'); p.className='confetti-piece';
+    const c=confettiColors[Math.floor(Math.random()*confettiColors.length)];
+    const sz=5+Math.random()*9; const shape=Math.random()>.5?'2px':'50%';
+    p.style.cssText=`left:${Math.random()*100}vw;top:-10px;width:${sz}px;height:${sz}px;background:${c};border-radius:${shape};animation-delay:${Math.random()*700}ms;animation-duration:${900+Math.random()*1400}ms;`;
+    document.body.appendChild(p); p.addEventListener('animationend',()=>p.remove());
+  }
+}
 
-    /* =============================================
-       SCREEN SHAKE
-    ============================================= */
-    function shakeScreen() {
-      document.body.classList.add('shaking');
-      document.body.addEventListener('animationend', () =>
-        document.body.classList.remove('shaking'), { once: true });
-    }
+let particleTimer=null;
+function spawnParticle(){
+  if(!isChaos) return;
+  const p=document.createElement('div'); p.className='ambient-particle';
+  const c=confettiColors[Math.floor(Math.random()*confettiColors.length)];
+  const sz=3+Math.random()*7; const dur=4500+Math.random()*5500;
+  p.style.cssText=`left:${Math.random()*100}vw;width:${sz}px;height:${sz}px;background:${c};box-shadow:0 0 ${sz*2}px ${c};animation-duration:${dur}ms;`;
+  document.body.appendChild(p); setTimeout(()=>p.remove(),dur+200);
+}
+function startParticles(){ stopParticles(); for(let i=0;i<10;i++) setTimeout(spawnParticle,i*100); particleTimer=setInterval(spawnParticle,320); }
+function stopParticles(){ clearInterval(particleTimer); particleTimer=null; document.querySelectorAll('.ambient-particle').forEach(p=>p.remove()); }
 
-    /* =============================================
-       SLOT-MACHINE ROLL
-    ============================================= */
-    function slotRoll(finalNum, cb) {
-      let count = 0;
-      const steps = 16;
-      const iv = setInterval(() => {
-        resultNum.textContent = randomInt(0, 9999).toLocaleString();
-        count++;
-        if (count >= steps) {
-          clearInterval(iv);
-          resultNum.textContent = finalNum.toLocaleString('en-US');
-          cb && cb();
-        }
-      }, 38);
-    }
+/* ════════════════════════════════════════
+   SCREEN SHAKE / SLOT ROLL
+════════════════════════════════════════ */
+function shakeScreen(){ document.body.classList.add('shaking'); document.body.addEventListener('animationend',()=>document.body.classList.remove('shaking'),{once:true}); }
 
-    /* =============================================
-       MODE TOGGLE
-    ============================================= */
-    modeToggle.addEventListener('click', () => {
-      isChaos = !isChaos;
-      document.body.classList.toggle('chaos', isChaos);
+function slotRoll(finalNum,cb){
+  let count=0; const steps=16;
+  const iv=setInterval(()=>{
+    resultNum.textContent=randomInt(0,9999).toLocaleString();
+    count++;
+    if(count>=steps){ clearInterval(iv); resultNum.textContent=finalNum.toLocaleString('en-US'); cb&&cb(); }
+  },38);
+}
 
-      if (isChaos) {
-        /* Enter CHAOS */
-        startParticles();
-        launchConfetti(45);
-        siteTitle.innerHTML = `<em>${chaosTitles[0]}</em>`;
-        siteSubtitle.textContent = chaosSubtitles[0];
-        btnIcon.textContent  = '🎰';
-        btnLabelEl.textContent = 'SMASH IT';
-        titleIdx = 0;
-        titleTimer = setInterval(() => {
-          if (!isChaos) { clearInterval(titleTimer); return; }
-          titleIdx = (titleIdx + 1) % chaosTitles.length;
-          const em = siteTitle.querySelector('em');
-          if (em) em.textContent = chaosTitles[titleIdx];
-          siteSubtitle.textContent = chaosSubtitles[titleIdx];
-        }, 2600);
-      } else {
-        /* Return to ZEN */
-        clearInterval(titleTimer);
-        stopParticles();
-        rings = [];
-        siteTitle.innerHTML = 'Random <em>Number</em><br>Generator';
-        siteSubtitle.textContent = 'Clean. Instant. Zero dependencies.';
-        btnIcon.textContent  = '⟳';
-        btnLabelEl.textContent = 'Generate Number';
-      }
-    });
+/* ════════════════════════════════════════
+   CHAOS MODE
+════════════════════════════════════════ */
+const chaosTitles    = ['CHAOS MODE 🔥','BRAIN BLAST ⚡','DOPAMINE HIT 💥','LUCKY NUMBERS 🎰'];
+const chaosSubtitles = ['🔥 GO NUTS. HIT THE BUTTON. 🔥','⚡ MAX DOPAMINE ACTIVATED ⚡','🎰 SPIN THE WHEEL 🎰','💥 NUMBERS GO BRRRR 💥'];
+let isChaos=false, titleTimer=null, titleIdx=0;
 
-    /* =============================================
-       UTILITIES
-    ============================================= */
-    function randomInt(min, max) {
-      return Math.floor(Math.random() * (max - min + 1)) + min;
-    }
+modeToggle.addEventListener('click',()=>{
+  isChaos=!isChaos;
+  document.body.classList.toggle('chaos',isChaos);
+  if(isChaos){
+    gs._usedChaos=true; saveGame(); checkAchievements();
+    startParticles(); launchConfetti(45);
+    siteTitle.innerHTML=`<em>${chaosTitles[0]}</em>`;
+    siteSubtitle.textContent=chaosSubtitles[0];
+    btnIcon.textContent='🎰'; btnLabelEl.textContent='SMASH IT';
+    titleIdx=0;
+    titleTimer=setInterval(()=>{
+      if(!isChaos){clearInterval(titleTimer);return;}
+      titleIdx=(titleIdx+1)%chaosTitles.length;
+      const em=siteTitle.querySelector('em'); if(em) em.textContent=chaosTitles[titleIdx];
+      siteSubtitle.textContent=chaosSubtitles[titleIdx];
+    },2600);
+  } else {
+    clearInterval(titleTimer); stopParticles(); rings=[];
+    siteTitle.innerHTML='Random <em>Number</em><br>Generator';
+    siteSubtitle.textContent='Clean. Instant. Zero dependencies.';
+    btnIcon.textContent='⟳'; btnLabelEl.textContent='Generate Number';
+  }
+});
 
-    function validate(min, max) {
-      if (isNaN(min) || isNaN(max) || inputMin.value.trim() === '' || inputMax.value.trim() === '')
-        return 'Please enter valid numbers for both fields.';
-      if (!Number.isInteger(min) || !Number.isInteger(max))
-        return 'Please enter whole numbers only.';
-      if (min > max)
-        return 'Minimum must be less than or equal to maximum.';
-      if (Math.abs(min) > 1e12 || Math.abs(max) > 1e12)
-        return 'Values must be within ±1,000,000,000,000.';
-      return null;
-    }
+/* ════════════════════════════════════════
+   UTILITIES
+════════════════════════════════════════ */
+function randomInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
 
-    function setError(msg) {
-      errorMsg.textContent = msg || '';
-      inputMin.classList.toggle('error', !!msg);
-      inputMax.classList.toggle('error', !!msg);
-    }
+function validate(min,max){
+  if(isNaN(min)||isNaN(max)||inputMin.value.trim()===''||inputMax.value.trim()==='') return 'Please enter valid numbers for both fields.';
+  if(!Number.isInteger(min)||!Number.isInteger(max)) return 'Please enter whole numbers only.';
+  if(min>max) return 'Minimum must be less than or equal to maximum.';
+  if(Math.abs(min)>1e12||Math.abs(max)>1e12) return 'Values must be within ±1,000,000,000,000.';
+  return null;
+}
 
-    function addRipple(btn, e) {
-      const span = document.createElement('span');
-      span.className = 'ripple';
-      const rect = btn.getBoundingClientRect();
-      const size = Math.max(rect.width, rect.height);
-      span.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px;`;
-      btn.appendChild(span);
-      span.addEventListener('animationend', () => span.remove());
-    }
+function setError(msg){ errorMsg.textContent=msg||''; inputMin.classList.toggle('error',!!msg); inputMax.classList.toggle('error',!!msg); }
 
-    /* =============================================
-       DISPLAY NUMBER
-    ============================================= */
-    function displayNumber(num, min, max) {
-      lastNumber = num;
-      resultEmpty.style.display = 'none';
-      resultNum.style.display   = 'block';
-      resultHint.style.display  = 'block';
-      resultBox.classList.add('has-result');
-      resultHint.textContent = `range: ${min.toLocaleString()} → ${max.toLocaleString()}`;
-      resetCopyBtn();
+function addRipple(btn,e){
+  const span=document.createElement('span'); span.className='ripple';
+  const rect=btn.getBoundingClientRect(); const size=Math.max(rect.width,rect.height);
+  span.style.cssText=`width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px;`;
+  btn.appendChild(span); span.addEventListener('animationend',()=>span.remove());
+}
 
-      if (isChaos) {
-        resultNum.textContent = '???';
-        resultNum.classList.remove('animate');
-        void resultNum.offsetWidth;
-        resultNum.classList.add('animate');
+/* ════════════════════════════════════════
+   DISPLAY NUMBER + XP LOGIC
+════════════════════════════════════════ */
+let numHistory=[];
+const MAX_HISTORY=5;
+let lastNumber=null;
 
-        slotRoll(num, () => {
-          resultNum.classList.remove('animate');
-          void resultNum.offsetWidth;
-          resultNum.classList.add('animate');
-        });
+function displayNumber(num,min,max){
+  lastNumber=num;
+  resultEmpty.style.display='none';
+  resultNum.style.display='block';
+  resultHint.style.display='block';
+  resultBox.classList.add('has-result');
+  resultHint.textContent=`range: ${min.toLocaleString()} → ${max.toLocaleString()}`;
+  resetCopyBtn();
 
-        /* Ring bursts */
-        const rect = resultNum.getBoundingClientRect();
-        const cx = rect.left + rect.width  / 2;
-        const cy = rect.top  + rect.height / 2;
-        confettiColors.forEach((c, i) => setTimeout(() => addRing(cx, cy, c), i * 60));
-        addRing(window.innerWidth / 2, window.innerHeight / 2);
+  // Lucky check
+  const lucky = isLucky(num);
+  if(lucky){
+    gs.luckyHits++;
+    luckyFlash.classList.remove('show');
+    void luckyFlash.offsetWidth;
+    luckyFlash.classList.add('show');
+    if(isChaos){ launchConfetti(25); }
+  }
 
-        shakeScreen();
-        launchConfetti(40);
-      } else {
-        resultNum.textContent = num.toLocaleString('en-US');
-        resultNum.classList.remove('animate');
-        void resultNum.offsetWidth;
-        resultNum.classList.add('animate');
-      }
-    }
+  // Milestone checks
+  if(Math.abs(num)>1000000) gs._bigNum=true;
+  const mid = Math.round((min+max)/2);
+  if(num===mid && max!==min) gs._hitMid=true;
 
-    /* =============================================
-       HISTORY
-    ============================================= */
-    function addToHistory(num) {
-      numHistory.unshift(num);
-      if (numHistory.length > MAX_HISTORY) numHistory.pop();
-      renderHistory();
-    }
+  if(isChaos){
+    resultNum.textContent='???';
+    resultNum.classList.remove('animate'); void resultNum.offsetWidth; resultNum.classList.add('animate');
+    slotRoll(num,()=>{ resultNum.classList.remove('animate'); void resultNum.offsetWidth; resultNum.classList.add('animate'); });
+    const rect=resultNum.getBoundingClientRect();
+    const cx=rect.left+rect.width/2, cy=rect.top+rect.height/2;
+    confettiColors.forEach((c,i)=>setTimeout(()=>addRing(cx,cy,c),i*60));
+    addRing(innerWidth/2,innerHeight/2);
+    shakeScreen(); launchConfetti(40);
+  } else {
+    resultNum.textContent=num.toLocaleString('en-US');
+    resultNum.classList.remove('animate'); void resultNum.offsetWidth; resultNum.classList.add('animate');
+  }
+}
 
-    function renderHistory() {
-      historyList.innerHTML = '';
-      if (numHistory.length === 0) {
-        historyList.innerHTML = '<li class="history-empty">No numbers generated yet.</li>';
-        return;
-      }
-      numHistory.forEach((n, i) => {
-        const li = document.createElement('li');
-        li.className = 'history-item';
-        li.textContent = n.toLocaleString('en-US');
-        li.style.animationDelay = `${i * 40}ms`;
-        historyList.appendChild(li);
-      });
-    }
+function addToHistory(num){
+  numHistory.unshift(num);
+  if(numHistory.length>MAX_HISTORY) numHistory.pop();
+  renderHistory();
+}
 
-    /* =============================================
-       COPY
-    ============================================= */
-    function copyToClipboard() {
-      if (lastNumber === null) return;
-      const confirm = () => {
-        btnCopy.classList.add('copied');
-        copyIcon.textContent  = '✓';
-        copyLabel.textContent = 'Copied!';
-        if (isChaos) launchConfetti(18);
-        setTimeout(resetCopyBtn, 2000);
-      };
-      navigator.clipboard.writeText(String(lastNumber)).then(confirm).catch(() => {
-        const ta = document.createElement('textarea');
-        ta.value = String(lastNumber);
-        ta.style.cssText = 'position:fixed;opacity:0;';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        confirm();
-      });
-    }
+function renderHistory(){
+  historyList.innerHTML='';
+  if(numHistory.length===0){ historyList.innerHTML='<li class="history-empty">No numbers generated yet.</li>'; return; }
+  numHistory.forEach((n,i)=>{ const li=document.createElement('li'); li.className='history-item'; li.textContent=n.toLocaleString('en-US'); li.style.animationDelay=`${i*40}ms`; historyList.appendChild(li); });
+}
 
-    function resetCopyBtn() {
-      btnCopy.classList.remove('copied');
-      copyIcon.textContent  = '⎘';
-      copyLabel.textContent = 'Copy';
-    }
+/* ════════════════════════════════════════
+   GENERATE
+════════════════════════════════════════ */
+function generate(e){
+  addRipple(btnGenerate,e);
+  const min=parseInt(inputMin.value,10);
+  const max=parseInt(inputMax.value,10);
+  const err=validate(min,max); if(err){ setError(err); gs.streak=0; updateGameUI(); return; }
+  setError(null);
 
-    /* =============================================
-       GENERATE
-    ============================================= */
-    function generate(e) {
-      addRipple(btnGenerate, e);
-      const min = parseInt(inputMin.value, 10);
-      const max = parseInt(inputMax.value, 10);
-      const err = validate(min, max);
-      if (err) { setError(err); return; }
-      setError(null);
-      const num = randomInt(min, max);
-      displayNumber(num, min, max);
-      addToHistory(num);
-    }
+  const num=randomInt(min,max);
 
-    /* =============================================
-       EVENT LISTENERS
-    ============================================= */
-    btnGenerate.addEventListener('click', generate);
-    btnCopy.addEventListener('click', copyToClipboard);
-    btnClear.addEventListener('click', () => { numHistory = []; renderHistory(); });
+  // Update stats
+  gs.totalRolls++;
+  gs.streak++;
+  if(gs.streak>gs.bestStreak) gs.bestStreak=gs.streak;
 
-    [inputMin, inputMax].forEach(inp => {
-      inp.addEventListener('keydown', e => { if (e.key === 'Enter') btnGenerate.click(); });
-      inp.addEventListener('input',   () => setError(null));
-    });
-  </script>
+  // XP: base 5, +3 if lucky, +streak bonus
+  let xpGain = 5 + (isLucky(num)?3:0) + Math.min(Math.floor(gs.streak/5),5);
+  addXP(xpGain, btnGenerate);
 
+  displayNumber(num,min,max);
+  addToHistory(num);
+  checkChallenge(num);
+  checkAchievements();
+  updateGameUI();
+  saveGame();
+}
+
+/* ════════════════════════════════════════
+   COPY
+════════════════════════════════════════ */
+function copyToClipboard(){
+  if(lastNumber===null) return;
+  const done=()=>{ btnCopy.classList.add('copied'); copyIcon.textContent='✓'; copyLabel.textContent='Copied!'; if(isChaos) launchConfetti(18); setTimeout(resetCopyBtn,2000); };
+  navigator.clipboard.writeText(String(lastNumber)).then(done).catch(()=>{ const ta=document.createElement('textarea');ta.value=String(lastNumber);ta.style.cssText='position:fixed;opacity:0;';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);done(); });
+}
+function resetCopyBtn(){ btnCopy.classList.remove('copied'); copyIcon.textContent='⎘'; copyLabel.textContent='Copy'; }
+
+/* ════════════════════════════════════════
+   RESET GAME
+════════════════════════════════════════ */
+btnResetGame.addEventListener('click',()=>{
+  if(confirm('Reset all progress? XP, levels, streaks and achievements will be cleared.')){
+    gs=defaultGame(); saveGame(); updateGameUI(); renderBadges(); updateChallengeUI(); initDailyChallenge();
+  }
+});
+
+/* ════════════════════════════════════════
+   EVENT LISTENERS
+════════════════════════════════════════ */
+btnGenerate.addEventListener('click',generate);
+btnCopy.addEventListener('click',copyToClipboard);
+btnClear.addEventListener('click',()=>{ numHistory=[]; renderHistory(); });
+[inputMin,inputMax].forEach(inp=>{
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') btnGenerate.click(); });
+  inp.addEventListener('input',()=>setError(null));
+});
+
+/* ════════════════════════════════════════
+   INIT
+════════════════════════════════════════ */
+initDailyChallenge();
+updateGameUI();
+renderBadges();
+</script>
 </body>
 </html>
