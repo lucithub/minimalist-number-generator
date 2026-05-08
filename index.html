@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NumGen — Random Number Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =============================================
+       CSS CUSTOM PROPERTIES
+    ============================================= */
+    :root {
+      --white:       #ffffff;
+      --off-white:   #f7f7f5;
+      --gray-50:     #f4f4f2;
+      --gray-100:    #e8e8e4;
+      --gray-200:    #d1d1cb;
+      --gray-400:    #9e9e96;
+      --gray-600:    #5e5e58;
+      --gray-800:    #2a2a26;
+      --black:       #121210;
+      --blue:        #1a6bff;
+      --blue-light:  #e8f0ff;
+      --blue-dark:   #0f4fd4;
+      --blue-glow:   rgba(26, 107, 255, 0.18);
+
+      --font-display: 'Instrument Serif', Georgia, serif;
+      --font-body:    'DM Sans', system-ui, sans-serif;
+      --font-mono:    'DM Mono', 'Courier New', monospace;
+
+      --radius-sm:   8px;
+      --radius-md:   14px;
+      --radius-lg:   22px;
+      --radius-full: 9999px;
+
+      --shadow-sm:   0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md:   0 4px 16px rgba(0,0,0,0.07), 0 2px 6px rgba(0,0,0,0.04);
+      --shadow-blue: 0 0 0 3px var(--blue-glow);
+
+      --transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* =============================================
+       RESET & BASE
+    ============================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background-color: var(--off-white);
+      color: var(--gray-800);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px 64px;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Subtle background texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(26, 107, 255, 0.04) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(26, 107, 255, 0.03) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* =============================================
+       LAYOUT WRAPPER
+    ============================================= */
+    .page-wrapper {
+      width: 100%;
+      max-width: 560px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* =============================================
+       HEADER
+    ============================================= */
+    .site-header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .logo-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 16px;
+    }
+
+    .logo-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+
+    .logo-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gray-400);
+    }
+
+    .site-title {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 8vw, 52px);
+      font-weight: 400;
+      color: var(--black);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    .site-title em {
+      font-style: italic;
+      color: var(--blue);
+    }
+
+    .site-subtitle {
+      margin-top: 10px;
+      font-size: 15px;
+      color: var(--gray-400);
+      font-weight: 300;
+      letter-spacing: 0.01em;
+    }
+
+    /* =============================================
+       MAIN CARD
+    ============================================= */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--gray-100);
+      border-radius: var(--radius-lg);
+      padding: 36px 32px 32px;
+      box-shadow: var(--shadow-md);
+    }
+
+    /* =============================================
+       RANGE INPUTS
+    ============================================= */
+    .range-section {
+      margin-bottom: 28px;
+    }
+
+    .range-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gray-400);
+      margin-bottom: 12px;
+    }
+
+    .range-inputs {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .range-divider {
+      font-size: 18px;
+      color: var(--gray-200);
+      font-weight: 300;
+      text-align: center;
+      user-select: none;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .input-hint {
+      font-size: 10px;
+      color: var(--gray-400);
+      font-family: var(--font-mono);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding-left: 2px;
+    }
+
+    .num-input {
+      width: 100%;
+      padding: 13px 14px;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--gray-800);
+      background: var(--gray-50);
+      border: 1.5px solid var(--gray-100);
+      border-radius: var(--radius-md);
+      outline: none;
+      text-align: center;
+      transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .num-input::-webkit-inner-spin-button,
+    .num-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .num-input:focus {
+      border-color: var(--blue);
+      background: var(--white);
+      box-shadow: var(--shadow-blue);
+    }
+
+    .num-input.error {
+      border-color: #f04438;
+      box-shadow: 0 0 0 3px rgba(240, 68, 56, 0.12);
+    }
+
+    /* =============================================
+       GENERATE BUTTON
+    ============================================= */
+    .btn-generate {
+      width: 100%;
+      padding: 16px 24px;
+      font-family: var(--font-body);
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--white);
+      background: var(--blue);
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      letter-spacing: 0.01em;
+      position: relative;
+      overflow: hidden;
+      transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-generate:hover {
+      background: var(--blue-dark);
+      box-shadow: 0 4px 18px rgba(26, 107, 255, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .btn-generate:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    /* Ripple on click */
+    .btn-generate .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.28);
+      transform: scale(0);
+      animation: ripple-anim 500ms linear;
+      pointer-events: none;
+    }
+
+    @keyframes ripple-anim {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    .btn-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    /* =============================================
+       RESULT DISPLAY
+    ============================================= */
+    .result-section {
+      margin-top: 28px;
+    }
+
+    .result-box {
+      background: var(--gray-50);
+      border: 1.5px solid var(--gray-100);
+      border-radius: var(--radius-md);
+      padding: 28px 24px 24px;
+      text-align: center;
+      position: relative;
+      transition: border-color var(--transition);
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .result-box.has-result {
+      border-color: var(--blue-glow);
+      background: linear-gradient(135deg, #f7f9ff 0%, #f0f5ff 100%);
+    }
+
+    /* Number display with pop-in animation */
+    .result-number {
+      font-family: var(--font-mono);
+      font-size: clamp(42px, 12vw, 68px);
+      font-weight: 500;
+      color: var(--black);
+      letter-spacing: -0.03em;
+      line-height: 1;
+      transition: opacity 150ms ease;
+    }
+
+    .result-number.animate {
+      animation: pop-in 350ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes pop-in {
+      0%   { opacity: 0; transform: scale(0.72) translateY(8px); }
+      60%  { opacity: 1; }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .result-empty {
+      font-size: 14px;
+      color: var(--gray-400);
+      font-weight: 300;
+      letter-spacing: 0.01em;
+    }
+
+    /* Range label below the number */
+    .result-range-hint {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--gray-400);
+      font-family: var(--font-mono);
+      letter-spacing: 0.06em;
+    }
+
+    /* Copy button (bottom right of result box) */
+    .btn-copy {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--blue);
+      background: var(--blue-light);
+      border: 1px solid rgba(26, 107, 255, 0.15);
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      transition: background var(--transition), transform var(--transition), opacity var(--transition);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .result-box.has-result .btn-copy {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .btn-copy:hover {
+      background: rgba(26, 107, 255, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .btn-copy.copied {
+      color: #15803d;
+      background: #dcfce7;
+      border-color: rgba(21, 128, 61, 0.15);
+    }
+
+    /* =============================================
+       HISTORY
+    ============================================= */
+    .history-section {
+      margin-top: 24px;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .history-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gray-400);
+    }
+
+    .btn-clear {
+      font-size: 11px;
+      color: var(--gray-400);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px 0;
+      font-family: var(--font-body);
+      transition: color var(--transition);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .btn-clear:hover { color: var(--gray-600); }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      list-style: none;
+    }
+
+    .history-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 13px;
+      background: var(--white);
+      border: 1px solid var(--gray-100);
+      border-radius: var(--radius-full);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--gray-600);
+      transition: border-color var(--transition), color var(--transition);
+      cursor: default;
+      animation: fade-slide-in 250ms ease forwards;
+    }
+
+    .history-item:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    @keyframes fade-slide-in {
+      from { opacity: 0; transform: translateY(5px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .history-empty {
+      font-size: 13px;
+      color: var(--gray-400);
+      font-style: italic;
+    }
+
+    /* =============================================
+       ERROR MESSAGE
+    ============================================= */
+    .error-msg {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #f04438;
+      font-weight: 400;
+      min-height: 16px;
+      transition: opacity var(--transition);
+    }
+
+    /* =============================================
+       FOOTER
+    ============================================= */
+    .site-footer {
+      margin-top: 40px;
+      text-align: center;
+    }
+
+    .feature-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      background: var(--white);
+      border: 1px solid var(--gray-100);
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      color: var(--gray-400);
+      font-weight: 400;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .pill-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--blue);
+      opacity: 0.6;
+    }
+
+    .footer-note {
+      font-size: 11px;
+      color: var(--gray-200);
+      letter-spacing: 0.04em;
+    }
+
+    /* =============================================
+       RESPONSIVE
+    ============================================= */
+    @media (max-width: 480px) {
+      .card { padding: 24px 20px 20px; }
+      .range-inputs { gap: 8px; }
+      .result-number { font-size: clamp(38px, 15vw, 56px); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-wrapper">
+
+    <!-- ===== HEADER ===== -->
+    <header class="site-header">
+      <div class="logo-mark">
+        <span class="logo-dot"></span>
+        <span class="logo-text">NumGen</span>
+        <span class="logo-dot"></span>
+      </div>
+      <h1 class="site-title">Random <em>Number</em><br>Generator</h1>
+      <p class="site-subtitle">Clean. Instant. Zero dependencies.</p>
+    </header>
+
+    <!-- ===== MAIN CARD ===== -->
+    <main class="card" role="main">
+
+      <!-- Range selection -->
+      <section class="range-section" aria-label="Range selection">
+        <label class="range-label">Select your range</label>
+        <div class="range-inputs">
+          <div class="input-group">
+            <input
+              class="num-input"
+              id="input-min"
+              type="number"
+              value="1"
+              aria-label="Minimum value"
+              inputmode="numeric"
+            />
+            <span class="input-hint">Min</span>
+          </div>
+          <span class="range-divider" aria-hidden="true">→</span>
+          <div class="input-group">
+            <input
+              class="num-input"
+              id="input-max"
+              type="number"
+              value="100"
+              aria-label="Maximum value"
+              inputmode="numeric"
+            />
+            <span class="input-hint">Max</span>
+          </div>
+        </div>
+        <p class="error-msg" id="error-msg" role="alert" aria-live="polite"></p>
+      </section>
+
+      <!-- Generate button -->
+      <button class="btn-generate" id="btn-generate" aria-label="Generate random number">
+        <span class="btn-icon" aria-hidden="true">⟳</span>
+        Generate Number
+      </button>
+
+      <!-- Result display -->
+      <section class="result-section" aria-label="Generated result">
+        <div class="result-box" id="result-box" role="status" aria-live="polite">
+          <p class="result-empty" id="result-empty">Your number will appear here</p>
+          <span class="result-number" id="result-number" aria-label="Generated number" style="display:none;"></span>
+          <span class="result-range-hint" id="result-range-hint" style="display:none;"></span>
+
+          <!-- Copy button -->
+          <button class="btn-copy" id="btn-copy" aria-label="Copy number to clipboard">
+            <span id="copy-icon">⎘</span>
+            <span id="copy-label">Copy</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- History -->
+      <section class="history-section" aria-label="History of generated numbers">
+        <div class="history-header">
+          <span class="history-label">Recent</span>
+          <button class="btn-clear" id="btn-clear" aria-label="Clear history">Clear</button>
+        </div>
+        <ul class="history-list" id="history-list">
+          <li class="history-empty" id="history-empty">No numbers generated yet.</li>
+        </ul>
+      </section>
+
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="site-footer">
+      <div class="feature-pills" role="list" aria-label="Key features">
+        <span class="pill" role="listitem"><span class="pill-dot"></span>Custom Range</span>
+        <span class="pill" role="listitem"><span class="pill-dot"></span>Clipboard Integration</span>
+        <span class="pill" role="listitem"><span class="pill-dot"></span>History Tracking</span>
+        <span class="pill" role="listitem"><span class="pill-dot"></span>Fully Responsive</span>
+        <span class="pill" role="listitem"><span class="pill-dot"></span>Zero Dependencies</span>
+      </div>
+      <p class="footer-note">100% Vanilla HTML · CSS · JavaScript</p>
+    </footer>
+
+  </div>
+
+  <!-- =============================================
+       JAVASCRIPT
+  ============================================= -->
+  <script>
+    /* ── DOM References ── */
+    const inputMin    = document.getElementById('input-min');
+    const inputMax    = document.getElementById('input-max');
+    const btnGenerate = document.getElementById('btn-generate');
+    const resultBox   = document.getElementById('result-box');
+    const resultEmpty = document.getElementById('result-empty');
+    const resultNum   = document.getElementById('result-number');
+    const resultHint  = document.getElementById('result-range-hint');
+    const btnCopy     = document.getElementById('btn-copy');
+    const copyIcon    = document.getElementById('copy-icon');
+    const copyLabel   = document.getElementById('copy-label');
+    const errorMsg    = document.getElementById('error-msg');
+    const historyList = document.getElementById('history-list');
+    const historyEmpty= document.getElementById('history-empty');
+    const btnClear    = document.getElementById('btn-clear');
+
+    /* ── State ── */
+    const MAX_HISTORY = 5;
+    let history = [];
+    let lastNumber = null;
+
+    /* ─────────────────────────────────────────
+       Utility: Generate a random integer [min, max]
+    ───────────────────────────────────────── */
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    /* ─────────────────────────────────────────
+       Validate inputs; return error string or null
+    ───────────────────────────────────────── */
+    function validate(min, max) {
+      if (isNaN(min) || isNaN(max) || inputMin.value.trim() === '' || inputMax.value.trim() === '') {
+        return 'Please enter valid numbers for both fields.';
+      }
+      if (!Number.isInteger(min) || !Number.isInteger(max)) {
+        return 'Please enter whole numbers only.';
+      }
+      if (min > max) {
+        return 'Minimum must be less than or equal to maximum.';
+      }
+      if (Math.abs(min) > 1e12 || Math.abs(max) > 1e12) {
+        return 'Values must be within ±1,000,000,000,000.';
+      }
+      return null;
+    }
+
+    /* ─────────────────────────────────────────
+       Show / clear error
+    ───────────────────────────────────────── */
+    function setError(msg) {
+      errorMsg.textContent = msg || '';
+      if (msg) {
+        inputMin.classList.toggle('error', true);
+        inputMax.classList.toggle('error', true);
+      } else {
+        inputMin.classList.remove('error');
+        inputMax.classList.remove('error');
+      }
+    }
+
+    /* ─────────────────────────────────────────
+       Add ripple effect to button
+    ───────────────────────────────────────── */
+    function addRipple(btn, e) {
+      const ripple = document.createElement('span');
+      ripple.className = 'ripple';
+      const rect = btn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      ripple.style.cssText = `
+        width: ${size}px; height: ${size}px;
+        left: ${e.clientX - rect.left - size / 2}px;
+        top:  ${e.clientY - rect.top  - size / 2}px;
+      `;
+      btn.appendChild(ripple);
+      ripple.addEventListener('animationend', () => ripple.remove());
+    }
+
+    /* ─────────────────────────────────────────
+       Display the generated number with animation
+    ───────────────────────────────────────── */
+    function displayNumber(num, min, max) {
+      lastNumber = num;
+
+      // Trigger re-animation by removing and re-adding the class
+      resultNum.classList.remove('animate');
+      void resultNum.offsetWidth; // force reflow
+      resultNum.classList.add('animate');
+
+      resultNum.textContent = num.toLocaleString('en-US');
+      resultHint.textContent = `range: ${min.toLocaleString()} → ${max.toLocaleString()}`;
+
+      resultEmpty.style.display = 'none';
+      resultNum.style.display   = 'block';
+      resultHint.style.display  = 'block';
+      resultBox.classList.add('has-result');
+
+      // Reset copy button
+      resetCopyBtn();
+    }
+
+    /* ─────────────────────────────────────────
+       History management
+    ───────────────────────────────────────── */
+    function addToHistory(num) {
+      // Prepend and cap at MAX_HISTORY
+      history.unshift(num);
+      if (history.length > MAX_HISTORY) history.pop();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+
+      if (history.length === 0) {
+        historyList.innerHTML = '<li class="history-empty" id="history-empty">No numbers generated yet.</li>';
+        return;
+      }
+
+      history.forEach((n, i) => {
+        const li = document.createElement('li');
+        li.className = 'history-item';
+        li.textContent = n.toLocaleString('en-US');
+        li.setAttribute('aria-label', `Previously generated number: ${n}`);
+        li.style.animationDelay = `${i * 30}ms`;
+        historyList.appendChild(li);
+      });
+    }
+
+    function clearHistory() {
+      history = [];
+      renderHistory();
+    }
+
+    /* ─────────────────────────────────────────
+       Copy to clipboard
+    ───────────────────────────────────────── */
+    function copyToClipboard() {
+      if (lastNumber === null) return;
+
+      navigator.clipboard.writeText(String(lastNumber))
+        .then(() => {
+          btnCopy.classList.add('copied');
+          copyIcon.textContent  = '✓';
+          copyLabel.textContent = 'Copied!';
+          setTimeout(resetCopyBtn, 2000);
+        })
+        .catch(() => {
+          // Fallback for older browsers
+          const ta = document.createElement('textarea');
+          ta.value = String(lastNumber);
+          ta.style.cssText = 'position:fixed;opacity:0;';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          btnCopy.classList.add('copied');
+          copyIcon.textContent  = '✓';
+          copyLabel.textContent = 'Copied!';
+          setTimeout(resetCopyBtn, 2000);
+        });
+    }
+
+    function resetCopyBtn() {
+      btnCopy.classList.remove('copied');
+      copyIcon.textContent  = '⎘';
+      copyLabel.textContent = 'Copy';
+    }
+
+    /* ─────────────────────────────────────────
+       Main generate handler
+    ───────────────────────────────────────── */
+    function generate(e) {
+      addRipple(btnGenerate, e);
+
+      const min = parseInt(inputMin.value, 10);
+      const max = parseInt(inputMax.value, 10);
+
+      const err = validate(min, max);
+      if (err) { setError(err); return; }
+      setError(null);
+
+      const num = randomInt(min, max);
+      displayNumber(num, min, max);
+      addToHistory(num);
+    }
+
+    /* ─────────────────────────────────────────
+       Event Listeners
+    ───────────────────────────────────────── */
+    btnGenerate.addEventListener('click', generate);
+    btnCopy.addEventListener('click', copyToClipboard);
+    btnClear.addEventListener('click', clearHistory);
+
+    // Allow Enter key to trigger generation from inputs
+    [inputMin, inputMax].forEach(input => {
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') btnGenerate.click();
+        // Clear error on typing
+        if (e.key !== 'Enter') setError(null);
+      });
+      input.addEventListener('input', () => setError(null));
+    });
+  </script>
+
+</body>
+</html>
