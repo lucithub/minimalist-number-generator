@@ -6,58 +6,72 @@
   <title>NumGen — Random Number Generator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&family=Black+Han+Sans&display=swap" rel="stylesheet" />
 
   <style>
     /* =============================================
-       CSS CUSTOM PROPERTIES
+       ZEN MODE (default)
     ============================================= */
     :root {
-      --white:       #ffffff;
-      --off-white:   #f7f7f5;
-      --gray-50:     #f4f4f2;
-      --gray-100:    #e8e8e4;
-      --gray-200:    #d1d1cb;
-      --gray-400:    #9e9e96;
-      --gray-600:    #5e5e58;
-      --gray-800:    #2a2a26;
-      --black:       #121210;
-      --blue:        #1a6bff;
-      --blue-light:  #e8f0ff;
-      --blue-dark:   #0f4fd4;
-      --blue-glow:   rgba(26, 107, 255, 0.18);
+      --bg:          #f7f7f5;
+      --bg2:         #f4f4f2;
+      --surface:     #ffffff;
+      --border:      #e8e8e4;
+      --border2:     #d1d1cb;
+      --text-main:   #121210;
+      --text-sub:    #5e5e58;
+      --text-muted:  #9e9e96;
+      --accent:      #1a6bff;
+      --accent-dark: #0f4fd4;
+      --accent-glow: rgba(26,107,255,0.18);
+      --accent-soft: #e8f0ff;
 
       --font-display: 'Instrument Serif', Georgia, serif;
       --font-body:    'DM Sans', system-ui, sans-serif;
       --font-mono:    'DM Mono', 'Courier New', monospace;
+      --font-chaos:   'Black Han Sans', impact, sans-serif;
 
       --radius-sm:   8px;
       --radius-md:   14px;
       --radius-lg:   22px;
       --radius-full: 9999px;
 
-      --shadow-sm:   0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-sm:   0 1px 3px rgba(0,0,0,0.06);
       --shadow-md:   0 4px 16px rgba(0,0,0,0.07), 0 2px 6px rgba(0,0,0,0.04);
-      --shadow-blue: 0 0 0 3px var(--blue-glow);
+      --shadow-focus:0 0 0 3px var(--accent-glow);
+      --transition:  200ms cubic-bezier(0.4,0,0.2,1);
+    }
 
-      --transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    /* =============================================
+       CHAOS MODE OVERRIDES
+    ============================================= */
+    body.chaos {
+      --bg:          #0a0a0f;
+      --bg2:         #0f0f1a;
+      --surface:     #12121e;
+      --border:      #2a2a4a;
+      --border2:     #3a3a6a;
+      --text-main:   #ffffff;
+      --text-sub:    #c0b8ff;
+      --text-muted:  #7070aa;
+      --accent:      #ff3cac;
+      --accent-dark: #cc0080;
+      --accent-glow: rgba(255,60,172,0.35);
+      --accent-soft: rgba(255,60,172,0.12);
+      --shadow-md:   0 4px 30px rgba(255,60,172,0.25), 0 2px 8px rgba(0,0,0,0.4);
+      --shadow-focus:0 0 0 3px rgba(255,60,172,0.4);
     }
 
     /* =============================================
        RESET & BASE
     ============================================= */
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
 
     body {
       font-family: var(--font-body);
-      background-color: var(--off-white);
-      color: var(--gray-800);
+      background-color: var(--bg);
+      color: var(--text-main);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -67,19 +81,132 @@
       -webkit-font-smoothing: antialiased;
       position: relative;
       overflow-x: hidden;
+      transition: background-color 600ms ease, color 600ms ease;
     }
 
-    /* Subtle background texture */
+    /* Background layer */
     body::before {
       content: '';
       position: fixed;
       inset: 0;
       background-image:
-        radial-gradient(circle at 20% 20%, rgba(26, 107, 255, 0.04) 0%, transparent 50%),
-        radial-gradient(circle at 80% 80%, rgba(26, 107, 255, 0.03) 0%, transparent 50%);
+        radial-gradient(circle at 20% 20%, rgba(26,107,255,0.04) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(26,107,255,0.03) 0%, transparent 50%);
       pointer-events: none;
       z-index: 0;
+      transition: opacity 600ms;
     }
+
+    body.chaos::before {
+      background-image:
+        radial-gradient(ellipse at 10% 50%, rgba(255,60,172,0.15) 0%, transparent 60%),
+        radial-gradient(ellipse at 90% 20%, rgba(60,200,255,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse at 50% 90%, rgba(120,60,255,0.12) 0%, transparent 60%);
+      animation: bg-pulse 4s ease-in-out infinite alternate;
+    }
+
+    @keyframes bg-pulse {
+      0%   { opacity: 0.7; }
+      100% { opacity: 1; }
+    }
+
+    /* Screen shake */
+    @keyframes screen-shake {
+      0%,100% { transform: translate(0,0) rotate(0deg); }
+      10%  { transform: translate(-3px, 2px) rotate(-0.3deg); }
+      20%  { transform: translate(3px,-2px) rotate(0.3deg); }
+      30%  { transform: translate(-4px, 1px) rotate(-0.2deg); }
+      40%  { transform: translate(4px,-1px) rotate(0.2deg); }
+      50%  { transform: translate(-2px, 3px) rotate(-0.1deg); }
+      60%  { transform: translate(2px,-3px) rotate(0.1deg); }
+      70%  { transform: translate(-3px, 2px) rotate(-0.2deg); }
+      80%  { transform: translate(3px,-2px) rotate(0.2deg); }
+      90%  { transform: translate(-1px, 1px) rotate(0deg); }
+    }
+
+    body.chaos.shaking { animation: screen-shake 400ms ease; }
+
+    /* =============================================
+       CANVAS
+    ============================================= */
+    #chaos-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* =============================================
+       MODE TOGGLE (fixed top-right)
+    ============================================= */
+    .mode-toggle {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 16px 9px 12px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-sub);
+      box-shadow: var(--shadow-sm);
+      transition: background 500ms, border-color 400ms, color 300ms,
+                  box-shadow 300ms, transform 150ms;
+      user-select: none;
+    }
+
+    .mode-toggle:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .mode-toggle:active { transform: translateY(0); }
+
+    /* Toggle track */
+    .toggle-track {
+      width: 36px;
+      height: 20px;
+      background: var(--border2);
+      border-radius: var(--radius-full);
+      position: relative;
+      transition: background 400ms;
+      flex-shrink: 0;
+    }
+
+    body.chaos .toggle-track {
+      background: linear-gradient(90deg, #ff3cac, #784cff);
+    }
+
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 350ms cubic-bezier(0.34,1.56,0.64,1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      line-height: 1;
+    }
+
+    body.chaos .toggle-thumb { transform: translateX(16px); }
+
+    .toggle-label-chaos { display: none; }
+    body.chaos .toggle-label-zen   { display: none; }
+    body.chaos .toggle-label-chaos { display: inline; }
 
     /* =============================================
        LAYOUT WRAPPER
@@ -110,7 +237,18 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: var(--blue);
+      background: var(--accent);
+      transition: background 500ms, box-shadow 400ms;
+    }
+
+    body.chaos .logo-dot {
+      animation: dot-blink 1s ease-in-out infinite alternate;
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    @keyframes dot-blink {
+      from { opacity: 0.6; transform: scale(0.8); }
+      to   { opacity: 1;   transform: scale(1.3); }
     }
 
     .logo-text {
@@ -119,48 +257,99 @@
       font-weight: 500;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: var(--gray-400);
+      color: var(--text-muted);
+      transition: color 500ms, letter-spacing 400ms, text-shadow 400ms;
+    }
+
+    body.chaos .logo-text {
+      color: var(--accent);
+      letter-spacing: 0.3em;
+      text-shadow: 0 0 12px var(--accent);
     }
 
     .site-title {
       font-family: var(--font-display);
       font-size: clamp(36px, 8vw, 52px);
       font-weight: 400;
-      color: var(--black);
+      color: var(--text-main);
       line-height: 1.05;
       letter-spacing: -0.02em;
+      transition: color 500ms;
+    }
+
+    body.chaos .site-title {
+      font-family: var(--font-chaos);
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, #ff3cac 0%, #784cff 40%, #00d4ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: title-hue 3s linear infinite;
+    }
+
+    @keyframes title-hue {
+      0%   { filter: hue-rotate(0deg)  drop-shadow(0 0 20px rgba(255,60,172,0.5)); }
+      50%  { filter: hue-rotate(60deg) drop-shadow(0 0 30px rgba(120,76,255,0.6)); }
+      100% { filter: hue-rotate(0deg)  drop-shadow(0 0 20px rgba(255,60,172,0.5)); }
     }
 
     .site-title em {
       font-style: italic;
-      color: var(--blue);
+      color: var(--accent);
+    }
+
+    body.chaos .site-title em {
+      -webkit-text-fill-color: transparent;
     }
 
     .site-subtitle {
       margin-top: 10px;
       font-size: 15px;
-      color: var(--gray-400);
+      color: var(--text-muted);
       font-weight: 300;
-      letter-spacing: 0.01em;
+      transition: color 500ms, text-shadow 400ms;
+    }
+
+    body.chaos .site-subtitle {
+      color: #c0b8ff;
+      text-shadow: 0 0 10px rgba(192,184,255,0.5);
     }
 
     /* =============================================
-       MAIN CARD
+       CARD
     ============================================= */
     .card {
-      background: var(--white);
-      border: 1px solid var(--gray-100);
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 36px 32px 32px;
       box-shadow: var(--shadow-md);
+      transition: background 500ms, border-color 500ms, box-shadow 500ms;
+      position: relative;
+    }
+
+    /* Chaos rainbow border */
+    body.chaos .card::after {
+      content: '';
+      position: absolute;
+      inset: -1.5px;
+      border-radius: calc(var(--radius-lg) + 1px);
+      background: linear-gradient(135deg, #ff3cac, #784cff, #00d4ff, #ff3cac);
+      background-size: 300% 300%;
+      animation: border-spin 3s linear infinite;
+      z-index: -1;
+    }
+
+    @keyframes border-spin {
+      0%   { background-position: 0%   50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0%   50%; }
     }
 
     /* =============================================
-       RANGE INPUTS
+       RANGE SECTION
     ============================================= */
-    .range-section {
-      margin-bottom: 28px;
-    }
+    .range-section { margin-bottom: 28px; }
 
     .range-label {
       display: block;
@@ -168,8 +357,15 @@
       font-weight: 500;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: var(--gray-400);
+      color: var(--text-muted);
       margin-bottom: 12px;
+      transition: color 400ms, letter-spacing 400ms, text-shadow 400ms;
+    }
+
+    body.chaos .range-label {
+      color: var(--accent);
+      letter-spacing: 0.2em;
+      text-shadow: 0 0 8px var(--accent);
     }
 
     .range-inputs {
@@ -181,25 +377,33 @@
 
     .range-divider {
       font-size: 18px;
-      color: var(--gray-200);
-      font-weight: 300;
+      color: var(--border2);
       text-align: center;
       user-select: none;
+      transition: color 400ms, text-shadow 400ms;
     }
 
-    .input-group {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+    body.chaos .range-divider {
+      color: var(--accent);
+      text-shadow: 0 0 10px var(--accent);
+      animation: divider-pulse 1.5s ease-in-out infinite alternate;
     }
+
+    @keyframes divider-pulse {
+      from { transform: scaleX(0.8); opacity: 0.7; }
+      to   { transform: scaleX(1.2); opacity: 1; }
+    }
+
+    .input-group { display: flex; flex-direction: column; gap: 4px; }
 
     .input-hint {
       font-size: 10px;
-      color: var(--gray-400);
+      color: var(--text-muted);
       font-family: var(--font-mono);
       letter-spacing: 0.06em;
       text-transform: uppercase;
       padding-left: 2px;
+      transition: color 400ms;
     }
 
     .num-input {
@@ -208,13 +412,14 @@
       font-family: var(--font-mono);
       font-size: 20px;
       font-weight: 500;
-      color: var(--gray-800);
-      background: var(--gray-50);
-      border: 1.5px solid var(--gray-100);
+      color: var(--text-main);
+      background: var(--bg2);
+      border: 1.5px solid var(--border);
       border-radius: var(--radius-md);
       outline: none;
       text-align: center;
-      transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+      transition: border-color var(--transition), box-shadow var(--transition),
+                  background 500ms, color 500ms;
       -moz-appearance: textfield;
       appearance: textfield;
     }
@@ -223,14 +428,21 @@
     .num-input::-webkit-outer-spin-button { -webkit-appearance: none; }
 
     .num-input:focus {
-      border-color: var(--blue);
-      background: var(--white);
-      box-shadow: var(--shadow-blue);
+      border-color: var(--accent);
+      background: var(--surface);
+      box-shadow: var(--shadow-focus);
     }
 
     .num-input.error {
       border-color: #f04438;
-      box-shadow: 0 0 0 3px rgba(240, 68, 56, 0.12);
+      box-shadow: 0 0 0 3px rgba(240,68,56,0.12);
+    }
+
+    .error-msg {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #f04438;
+      min-height: 16px;
     }
 
     /* =============================================
@@ -242,33 +454,56 @@
       font-family: var(--font-body);
       font-size: 16px;
       font-weight: 500;
-      color: var(--white);
-      background: var(--blue);
+      color: #fff;
+      background: var(--accent);
       border: none;
       border-radius: var(--radius-md);
       cursor: pointer;
-      letter-spacing: 0.01em;
       position: relative;
       overflow: hidden;
-      transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
+      transition: background 500ms, transform 150ms, box-shadow 300ms,
+                  font-family 400ms, letter-spacing 400ms, border-radius 400ms, font-size 300ms;
     }
 
     .btn-generate:hover {
-      background: var(--blue-dark);
-      box-shadow: 0 4px 18px rgba(26, 107, 255, 0.35);
-      transform: translateY(-1px);
+      background: var(--accent-dark);
+      box-shadow: 0 4px 24px var(--accent-glow);
+      transform: translateY(-2px);
     }
 
-    .btn-generate:active {
-      transform: translateY(0);
-      box-shadow: none;
+    .btn-generate:active { transform: translateY(0); }
+
+    body.chaos .btn-generate {
+      font-family: var(--font-chaos);
+      letter-spacing: 0.12em;
+      font-size: 17px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #ff3cac 0%, #784cff 50%, #00d4ff 100%);
+      background-size: 200% 200%;
+      animation: btn-gradient 2s ease infinite;
     }
 
-    /* Ripple on click */
+    body.chaos .btn-generate:hover {
+      box-shadow: 0 6px 30px rgba(255,60,172,0.5), 0 0 60px rgba(120,76,255,0.3);
+      transform: translateY(-3px) scale(1.01);
+    }
+
+    @keyframes btn-gradient {
+      0%   { background-position: 0%   50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0%   50%; }
+    }
+
+    .btn-icon { font-size: 18px; line-height: 1; }
+
+    body.chaos .btn-icon { animation: spin-idle 3s linear infinite; }
+
+    @keyframes spin-idle { to { transform: rotate(360deg); } }
+
     .btn-generate .ripple {
       position: absolute;
       border-radius: 50%;
@@ -278,55 +513,71 @@
       pointer-events: none;
     }
 
-    @keyframes ripple-anim {
-      to { transform: scale(4); opacity: 0; }
-    }
-
-    .btn-icon {
-      font-size: 18px;
-      line-height: 1;
-    }
+    @keyframes ripple-anim { to { transform: scale(4); opacity: 0; } }
 
     /* =============================================
-       RESULT DISPLAY
+       RESULT BOX
     ============================================= */
-    .result-section {
-      margin-top: 28px;
-    }
+    .result-section { margin-top: 28px; }
 
     .result-box {
-      background: var(--gray-50);
-      border: 1.5px solid var(--gray-100);
+      background: var(--bg2);
+      border: 1.5px solid var(--border);
       border-radius: var(--radius-md);
       padding: 28px 24px 24px;
       text-align: center;
       position: relative;
-      transition: border-color var(--transition);
       min-height: 120px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      transition: background 500ms, border-color 500ms, box-shadow 400ms;
     }
 
     .result-box.has-result {
-      border-color: var(--blue-glow);
+      border-color: rgba(26,107,255,0.2);
       background: linear-gradient(135deg, #f7f9ff 0%, #f0f5ff 100%);
     }
 
-    /* Number display with pop-in animation */
+    body.chaos .result-box.has-result {
+      background: linear-gradient(135deg, rgba(255,60,172,0.05) 0%, rgba(120,76,255,0.08) 100%);
+      border-color: var(--accent);
+      box-shadow: 0 0 30px rgba(255,60,172,0.15), inset 0 0 20px rgba(255,60,172,0.05);
+    }
+
     .result-number {
       font-family: var(--font-mono);
       font-size: clamp(42px, 12vw, 68px);
       font-weight: 500;
-      color: var(--black);
+      color: var(--text-main);
       letter-spacing: -0.03em;
       line-height: 1;
-      transition: opacity 150ms ease;
+      transition: color 400ms, font-family 400ms;
+    }
+
+    body.chaos .result-number {
+      font-family: var(--font-chaos);
+      font-size: clamp(48px, 14vw, 80px);
+      letter-spacing: 0.02em;
+      background: linear-gradient(135deg, #ff3cac, #784cff, #00d4ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: number-glow 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes number-glow {
+      from { filter: drop-shadow(0 0 10px rgba(255,60,172,0.4)); }
+      to   { filter: drop-shadow(0 0 30px rgba(255,60,172,0.9)) drop-shadow(0 0 60px rgba(120,76,255,0.4)); }
     }
 
     .result-number.animate {
-      animation: pop-in 350ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      animation: pop-in 350ms cubic-bezier(0.34,1.56,0.64,1) forwards;
+    }
+
+    body.chaos .result-number.animate {
+      animation: chaos-pop 500ms cubic-bezier(0.34,1.56,0.64,1) forwards;
     }
 
     @keyframes pop-in {
@@ -335,23 +586,29 @@
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
-    .result-empty {
-      font-size: 14px;
-      color: var(--gray-400);
-      font-weight: 300;
-      letter-spacing: 0.01em;
+    @keyframes chaos-pop {
+      0%   { opacity: 0; transform: scale(0.5) rotate(-10deg) translateY(20px); filter: blur(8px); }
+      40%  { opacity: 0.8; transform: scale(1.2) rotate(3deg) translateY(-5px); filter: blur(2px); }
+      70%  { transform: scale(0.95) rotate(-1deg); filter: blur(0); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg) translateY(0); filter: blur(0); }
     }
 
-    /* Range label below the number */
+    .result-empty {
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: 300;
+    }
+
     .result-range-hint {
       margin-top: 6px;
       font-size: 11px;
-      color: var(--gray-400);
+      color: var(--text-muted);
       font-family: var(--font-mono);
       letter-spacing: 0.06em;
+      transition: color 400ms;
     }
 
-    /* Copy button (bottom right of result box) */
+    /* Copy btn */
     .btn-copy {
       position: absolute;
       bottom: 12px;
@@ -363,38 +620,41 @@
       font-family: var(--font-body);
       font-size: 12px;
       font-weight: 500;
-      color: var(--blue);
-      background: var(--blue-light);
-      border: 1px solid rgba(26, 107, 255, 0.15);
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(26,107,255,0.15);
       border-radius: var(--radius-full);
       cursor: pointer;
-      transition: background var(--transition), transform var(--transition), opacity var(--transition);
       opacity: 0;
       pointer-events: none;
+      transition: background var(--transition), transform var(--transition),
+                  opacity var(--transition), color 400ms, box-shadow 300ms;
     }
 
-    .result-box.has-result .btn-copy {
-      opacity: 1;
-      pointer-events: auto;
-    }
+    .result-box.has-result .btn-copy { opacity: 1; pointer-events: auto; }
+    .btn-copy:hover { transform: translateY(-1px); }
 
-    .btn-copy:hover {
-      background: rgba(26, 107, 255, 0.14);
-      transform: translateY(-1px);
+    body.chaos .btn-copy:hover {
+      box-shadow: 0 0 12px var(--accent-glow);
     }
 
     .btn-copy.copied {
       color: #15803d;
       background: #dcfce7;
-      border-color: rgba(21, 128, 61, 0.15);
+      border-color: rgba(21,128,61,0.15);
+    }
+
+    body.chaos .btn-copy.copied {
+      color: #fff;
+      background: linear-gradient(135deg, #00c853, #00e676);
+      border-color: transparent;
+      box-shadow: 0 0 15px rgba(0,200,83,0.5);
     }
 
     /* =============================================
        HISTORY
     ============================================= */
-    .history-section {
-      margin-top: 24px;
-    }
+    .history-section { margin-top: 24px; }
 
     .history-header {
       display: flex;
@@ -408,23 +668,29 @@
       font-weight: 500;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: var(--gray-400);
+      color: var(--text-muted);
+      transition: color 400ms, text-shadow 400ms, letter-spacing 400ms;
+    }
+
+    body.chaos .history-label {
+      color: var(--accent);
+      text-shadow: 0 0 8px var(--accent);
+      letter-spacing: 0.2em;
     }
 
     .btn-clear {
       font-size: 11px;
-      color: var(--gray-400);
+      color: var(--text-muted);
       background: none;
       border: none;
       cursor: pointer;
-      padding: 2px 0;
       font-family: var(--font-body);
-      transition: color var(--transition);
       text-decoration: underline;
       text-underline-offset: 2px;
+      transition: color var(--transition);
     }
 
-    .btn-clear:hover { color: var(--gray-600); }
+    .btn-clear:hover { color: var(--text-sub); }
 
     .history-list {
       display: flex;
@@ -436,22 +702,27 @@
     .history-item {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
       padding: 5px 13px;
-      background: var(--white);
-      border: 1px solid var(--gray-100);
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-full);
       font-family: var(--font-mono);
       font-size: 13px;
-      color: var(--gray-600);
-      transition: border-color var(--transition), color var(--transition);
+      color: var(--text-sub);
       cursor: default;
       animation: fade-slide-in 250ms ease forwards;
+      transition: border-color var(--transition), color var(--transition),
+                  box-shadow 300ms, background 500ms;
     }
 
-    .history-item:hover {
-      border-color: var(--blue);
-      color: var(--blue);
+    .history-item:hover { border-color: var(--accent); color: var(--accent); }
+
+    body.chaos .history-item {
+      animation: chaos-history-in 350ms cubic-bezier(0.34,1.56,0.64,1) forwards;
+    }
+
+    body.chaos .history-item:hover {
+      box-shadow: 0 0 10px var(--accent-glow);
     }
 
     @keyframes fade-slide-in {
@@ -459,31 +730,17 @@
       to   { opacity: 1; transform: translateY(0); }
     }
 
-    .history-empty {
-      font-size: 13px;
-      color: var(--gray-400);
-      font-style: italic;
+    @keyframes chaos-history-in {
+      from { opacity: 0; transform: scale(0.5) rotate(-8deg); }
+      to   { opacity: 1; transform: scale(1) rotate(0); }
     }
 
-    /* =============================================
-       ERROR MESSAGE
-    ============================================= */
-    .error-msg {
-      margin-top: 10px;
-      font-size: 12px;
-      color: #f04438;
-      font-weight: 400;
-      min-height: 16px;
-      transition: opacity var(--transition);
-    }
+    .history-empty { font-size: 13px; color: var(--text-muted); font-style: italic; }
 
     /* =============================================
        FOOTER
     ============================================= */
-    .site-footer {
-      margin-top: 40px;
-      text-align: center;
-    }
+    .site-footer { margin-top: 40px; text-align: center; }
 
     .feature-pills {
       display: flex;
@@ -498,27 +755,66 @@
       align-items: center;
       gap: 5px;
       padding: 5px 12px;
-      background: var(--white);
-      border: 1px solid var(--gray-100);
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-full);
       font-size: 11px;
-      color: var(--gray-400);
-      font-weight: 400;
+      color: var(--text-muted);
       box-shadow: var(--shadow-sm);
+      transition: background 500ms, border-color 400ms, color 400ms, box-shadow 300ms;
+    }
+
+    body.chaos .pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
     }
 
     .pill-dot {
-      width: 5px;
-      height: 5px;
+      width: 5px; height: 5px;
       border-radius: 50%;
-      background: var(--blue);
+      background: var(--accent);
       opacity: 0.6;
+      transition: background 400ms, box-shadow 400ms;
     }
+
+    body.chaos .pill-dot { opacity: 1; box-shadow: 0 0 4px var(--accent); }
 
     .footer-note {
       font-size: 11px;
-      color: var(--gray-200);
+      color: var(--border2);
       letter-spacing: 0.04em;
+      transition: color 500ms;
+    }
+
+    /* =============================================
+       CONFETTI + AMBIENT PARTICLES
+    ============================================= */
+    .confetti-piece {
+      position: fixed;
+      pointer-events: none;
+      z-index: 1000;
+      animation: confetti-fall linear forwards;
+    }
+
+    @keyframes confetti-fall {
+      0%   { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    .ambient-particle {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 998;
+      animation: float-particle linear forwards;
+    }
+
+    @keyframes float-particle {
+      0%   { transform: translateY(100vh) scale(0) rotate(0deg); opacity: 0; }
+      10%  { opacity: 1; }
+      90%  { opacity: 0.8; }
+      100% { transform: translateY(-20vh) scale(1) rotate(720deg); opacity: 0; }
     }
 
     /* =============================================
@@ -527,11 +823,23 @@
     @media (max-width: 480px) {
       .card { padding: 24px 20px 20px; }
       .range-inputs { gap: 8px; }
-      .result-number { font-size: clamp(38px, 15vw, 56px); }
+      .mode-toggle { top: 12px; right: 12px; padding: 7px 12px 7px 10px; font-size: 12px; }
     }
   </style>
 </head>
 <body>
+
+  <!-- Canvas for ring burst effects -->
+  <canvas id="chaos-canvas"></canvas>
+
+  <!-- ===== ZEN / CHAOS TOGGLE ===== -->
+  <button class="mode-toggle" id="mode-toggle" aria-label="Toggle between Zen and Chaos mode">
+    <div class="toggle-track">
+      <div class="toggle-thumb">✦</div>
+    </div>
+    <span class="toggle-label-zen">Go Crazy 🎲</span>
+    <span class="toggle-label-chaos">Go Zen 🧘</span>
+  </button>
 
   <div class="page-wrapper">
 
@@ -542,38 +850,28 @@
         <span class="logo-text">NumGen</span>
         <span class="logo-dot"></span>
       </div>
-      <h1 class="site-title">Random <em>Number</em><br>Generator</h1>
-      <p class="site-subtitle">Clean. Instant. Zero dependencies.</p>
+      <h1 class="site-title" id="site-title">
+        Random <em>Number</em><br>Generator
+      </h1>
+      <p class="site-subtitle" id="site-subtitle">Clean. Instant. Zero dependencies.</p>
     </header>
 
-    <!-- ===== MAIN CARD ===== -->
+    <!-- ===== CARD ===== -->
     <main class="card" role="main">
 
-      <!-- Range selection -->
+      <!-- Range inputs -->
       <section class="range-section" aria-label="Range selection">
         <label class="range-label">Select your range</label>
         <div class="range-inputs">
           <div class="input-group">
-            <input
-              class="num-input"
-              id="input-min"
-              type="number"
-              value="1"
-              aria-label="Minimum value"
-              inputmode="numeric"
-            />
+            <input class="num-input" id="input-min" type="number" value="1"
+              aria-label="Minimum value" inputmode="numeric" />
             <span class="input-hint">Min</span>
           </div>
           <span class="range-divider" aria-hidden="true">→</span>
           <div class="input-group">
-            <input
-              class="num-input"
-              id="input-max"
-              type="number"
-              value="100"
-              aria-label="Maximum value"
-              inputmode="numeric"
-            />
+            <input class="num-input" id="input-max" type="number" value="100"
+              aria-label="Maximum value" inputmode="numeric" />
             <span class="input-hint">Max</span>
           </div>
         </div>
@@ -582,18 +880,16 @@
 
       <!-- Generate button -->
       <button class="btn-generate" id="btn-generate" aria-label="Generate random number">
-        <span class="btn-icon" aria-hidden="true">⟳</span>
-        Generate Number
+        <span class="btn-icon" id="btn-icon" aria-hidden="true">⟳</span>
+        <span id="btn-label">Generate Number</span>
       </button>
 
-      <!-- Result display -->
+      <!-- Result -->
       <section class="result-section" aria-label="Generated result">
         <div class="result-box" id="result-box" role="status" aria-live="polite">
           <p class="result-empty" id="result-empty">Your number will appear here</p>
-          <span class="result-number" id="result-number" aria-label="Generated number" style="display:none;"></span>
+          <span class="result-number" id="result-number" style="display:none;"></span>
           <span class="result-range-hint" id="result-range-hint" style="display:none;"></span>
-
-          <!-- Copy button -->
           <button class="btn-copy" id="btn-copy" aria-label="Copy number to clipboard">
             <span id="copy-icon">⎘</span>
             <span id="copy-label">Copy</span>
@@ -602,13 +898,13 @@
       </section>
 
       <!-- History -->
-      <section class="history-section" aria-label="History of generated numbers">
+      <section class="history-section" aria-label="History">
         <div class="history-header">
           <span class="history-label">Recent</span>
-          <button class="btn-clear" id="btn-clear" aria-label="Clear history">Clear</button>
+          <button class="btn-clear" id="btn-clear">Clear</button>
         </div>
         <ul class="history-list" id="history-list">
-          <li class="history-empty" id="history-empty">No numbers generated yet.</li>
+          <li class="history-empty">No numbers generated yet.</li>
         </ul>
       </section>
 
@@ -616,7 +912,7 @@
 
     <!-- ===== FOOTER ===== -->
     <footer class="site-footer">
-      <div class="feature-pills" role="list" aria-label="Key features">
+      <div class="feature-pills" role="list">
         <span class="pill" role="listitem"><span class="pill-dot"></span>Custom Range</span>
         <span class="pill" role="listitem"><span class="pill-dot"></span>Clipboard Integration</span>
         <span class="pill" role="listitem"><span class="pill-dot"></span>History Tracking</span>
@@ -632,167 +928,320 @@
        JAVASCRIPT
   ============================================= -->
   <script>
-    /* ── DOM References ── */
-    const inputMin    = document.getElementById('input-min');
-    const inputMax    = document.getElementById('input-max');
-    const btnGenerate = document.getElementById('btn-generate');
-    const resultBox   = document.getElementById('result-box');
-    const resultEmpty = document.getElementById('result-empty');
-    const resultNum   = document.getElementById('result-number');
-    const resultHint  = document.getElementById('result-range-hint');
-    const btnCopy     = document.getElementById('btn-copy');
-    const copyIcon    = document.getElementById('copy-icon');
-    const copyLabel   = document.getElementById('copy-label');
-    const errorMsg    = document.getElementById('error-msg');
-    const historyList = document.getElementById('history-list');
-    const historyEmpty= document.getElementById('history-empty');
-    const btnClear    = document.getElementById('btn-clear');
+    /* ── DOM ── */
+    const inputMin     = document.getElementById('input-min');
+    const inputMax     = document.getElementById('input-max');
+    const btnGenerate  = document.getElementById('btn-generate');
+    const btnIcon      = document.getElementById('btn-icon');
+    const btnLabelEl   = document.getElementById('btn-label');
+    const resultBox    = document.getElementById('result-box');
+    const resultEmpty  = document.getElementById('result-empty');
+    const resultNum    = document.getElementById('result-number');
+    const resultHint   = document.getElementById('result-range-hint');
+    const btnCopy      = document.getElementById('btn-copy');
+    const copyIcon     = document.getElementById('copy-icon');
+    const copyLabel    = document.getElementById('copy-label');
+    const errorMsg     = document.getElementById('error-msg');
+    const historyList  = document.getElementById('history-list');
+    const btnClear     = document.getElementById('btn-clear');
+    const modeToggle   = document.getElementById('mode-toggle');
+    const siteTitle    = document.getElementById('site-title');
+    const siteSubtitle = document.getElementById('site-subtitle');
+    const canvas       = document.getElementById('chaos-canvas');
+    const ctx          = canvas.getContext('2d');
 
     /* ── State ── */
     const MAX_HISTORY = 5;
-    let history = [];
+    let numHistory = [];
     let lastNumber = null;
+    let isChaos = false;
+    let titleTimer = null;
+    let particleTimer = null;
 
-    /* ─────────────────────────────────────────
-       Utility: Generate a random integer [min, max]
-    ───────────────────────────────────────── */
+    /* ── Chaos copy pools ── */
+    const chaosTitles    = ['CHAOS MODE 🔥', 'BRAIN BLAST ⚡', 'DOPAMINE HIT 💥', 'LUCKY NUMBERS 🎰'];
+    const chaosSubtitles = ['🔥 GO NUTS. HIT THE BUTTON. 🔥', '⚡ MAX DOPAMINE ACTIVATED ⚡', '🎰 SPIN THE WHEEL 🎰', '💥 NUMBERS GO BRRRR 💥'];
+    const confettiColors = ['#ff3cac','#784cff','#00d4ff','#ffdd00','#ff6b35','#00e676','#ff4081','#fff'];
+    let titleIdx = 0;
+
+    /* =============================================
+       CANVAS SETUP & RING BURST
+    ============================================= */
+    function resizeCanvas() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    let rings = [];
+
+    function addRing(x, y, color) {
+      rings.push({ x, y, r: 0,
+        maxR: Math.max(window.innerWidth, window.innerHeight) * 0.9,
+        alpha: 0.9,
+        color: color || confettiColors[Math.floor(Math.random() * confettiColors.length)]
+      });
+    }
+
+    (function animateCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      rings = rings.filter(r => r.alpha > 0.01);
+      rings.forEach(ring => {
+        ctx.beginPath();
+        ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+        ctx.strokeStyle = ring.color;
+        ctx.globalAlpha = ring.alpha;
+        ctx.lineWidth   = 2.5;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ring.r     += 14;
+        ring.alpha -= 0.02;
+      });
+      requestAnimationFrame(animateCanvas);
+    })();
+
+    /* =============================================
+       CONFETTI BURST
+    ============================================= */
+    function launchConfetti(count) {
+      count = count || 55;
+      for (let i = 0; i < count; i++) {
+        const piece  = document.createElement('div');
+        piece.className = 'confetti-piece';
+        const color  = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+        const size   = 5 + Math.random() * 9;
+        const shape  = Math.random() > 0.5 ? '2px' : '50%';
+        const left   = Math.random() * 100;
+        const delay  = Math.random() * 700;
+        const dur    = 900 + Math.random() * 1400;
+        piece.style.cssText = `
+          left:${left}vw; top:-10px;
+          width:${size}px; height:${size}px;
+          background:${color}; border-radius:${shape};
+          animation-delay:${delay}ms; animation-duration:${dur}ms;
+        `;
+        document.body.appendChild(piece);
+        piece.addEventListener('animationend', () => piece.remove());
+      }
+    }
+
+    /* =============================================
+       AMBIENT PARTICLES
+    ============================================= */
+    function spawnParticle() {
+      if (!isChaos) return;
+      const p = document.createElement('div');
+      p.className = 'ambient-particle';
+      const color = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+      const size  = 3 + Math.random() * 7;
+      const dur   = 4500 + Math.random() * 5500;
+      p.style.cssText = `
+        left:${Math.random() * 100}vw;
+        width:${size}px; height:${size}px;
+        background:${color};
+        box-shadow: 0 0 ${size * 2}px ${color};
+        animation-duration:${dur}ms;
+      `;
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), dur + 200);
+    }
+
+    function startParticles() {
+      stopParticles();
+      for (let i = 0; i < 10; i++) setTimeout(spawnParticle, i * 100);
+      particleTimer = setInterval(spawnParticle, 320);
+    }
+
+    function stopParticles() {
+      clearInterval(particleTimer);
+      particleTimer = null;
+      document.querySelectorAll('.ambient-particle').forEach(p => p.remove());
+    }
+
+    /* =============================================
+       SCREEN SHAKE
+    ============================================= */
+    function shakeScreen() {
+      document.body.classList.add('shaking');
+      document.body.addEventListener('animationend', () =>
+        document.body.classList.remove('shaking'), { once: true });
+    }
+
+    /* =============================================
+       SLOT-MACHINE ROLL
+    ============================================= */
+    function slotRoll(finalNum, cb) {
+      let count = 0;
+      const steps = 16;
+      const iv = setInterval(() => {
+        resultNum.textContent = randomInt(0, 9999).toLocaleString();
+        count++;
+        if (count >= steps) {
+          clearInterval(iv);
+          resultNum.textContent = finalNum.toLocaleString('en-US');
+          cb && cb();
+        }
+      }, 38);
+    }
+
+    /* =============================================
+       MODE TOGGLE
+    ============================================= */
+    modeToggle.addEventListener('click', () => {
+      isChaos = !isChaos;
+      document.body.classList.toggle('chaos', isChaos);
+
+      if (isChaos) {
+        /* Enter CHAOS */
+        startParticles();
+        launchConfetti(45);
+        siteTitle.innerHTML = `<em>${chaosTitles[0]}</em>`;
+        siteSubtitle.textContent = chaosSubtitles[0];
+        btnIcon.textContent  = '🎰';
+        btnLabelEl.textContent = 'SMASH IT';
+        titleIdx = 0;
+        titleTimer = setInterval(() => {
+          if (!isChaos) { clearInterval(titleTimer); return; }
+          titleIdx = (titleIdx + 1) % chaosTitles.length;
+          const em = siteTitle.querySelector('em');
+          if (em) em.textContent = chaosTitles[titleIdx];
+          siteSubtitle.textContent = chaosSubtitles[titleIdx];
+        }, 2600);
+      } else {
+        /* Return to ZEN */
+        clearInterval(titleTimer);
+        stopParticles();
+        rings = [];
+        siteTitle.innerHTML = 'Random <em>Number</em><br>Generator';
+        siteSubtitle.textContent = 'Clean. Instant. Zero dependencies.';
+        btnIcon.textContent  = '⟳';
+        btnLabelEl.textContent = 'Generate Number';
+      }
+    });
+
+    /* =============================================
+       UTILITIES
+    ============================================= */
     function randomInt(min, max) {
       return Math.floor(Math.random() * (max - min + 1)) + min;
     }
 
-    /* ─────────────────────────────────────────
-       Validate inputs; return error string or null
-    ───────────────────────────────────────── */
     function validate(min, max) {
-      if (isNaN(min) || isNaN(max) || inputMin.value.trim() === '' || inputMax.value.trim() === '') {
+      if (isNaN(min) || isNaN(max) || inputMin.value.trim() === '' || inputMax.value.trim() === '')
         return 'Please enter valid numbers for both fields.';
-      }
-      if (!Number.isInteger(min) || !Number.isInteger(max)) {
+      if (!Number.isInteger(min) || !Number.isInteger(max))
         return 'Please enter whole numbers only.';
-      }
-      if (min > max) {
+      if (min > max)
         return 'Minimum must be less than or equal to maximum.';
-      }
-      if (Math.abs(min) > 1e12 || Math.abs(max) > 1e12) {
+      if (Math.abs(min) > 1e12 || Math.abs(max) > 1e12)
         return 'Values must be within ±1,000,000,000,000.';
-      }
       return null;
     }
 
-    /* ─────────────────────────────────────────
-       Show / clear error
-    ───────────────────────────────────────── */
     function setError(msg) {
       errorMsg.textContent = msg || '';
-      if (msg) {
-        inputMin.classList.toggle('error', true);
-        inputMax.classList.toggle('error', true);
-      } else {
-        inputMin.classList.remove('error');
-        inputMax.classList.remove('error');
-      }
+      inputMin.classList.toggle('error', !!msg);
+      inputMax.classList.toggle('error', !!msg);
     }
 
-    /* ─────────────────────────────────────────
-       Add ripple effect to button
-    ───────────────────────────────────────── */
     function addRipple(btn, e) {
-      const ripple = document.createElement('span');
-      ripple.className = 'ripple';
+      const span = document.createElement('span');
+      span.className = 'ripple';
       const rect = btn.getBoundingClientRect();
       const size = Math.max(rect.width, rect.height);
-      ripple.style.cssText = `
-        width: ${size}px; height: ${size}px;
-        left: ${e.clientX - rect.left - size / 2}px;
-        top:  ${e.clientY - rect.top  - size / 2}px;
-      `;
-      btn.appendChild(ripple);
-      ripple.addEventListener('animationend', () => ripple.remove());
+      span.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px;`;
+      btn.appendChild(span);
+      span.addEventListener('animationend', () => span.remove());
     }
 
-    /* ─────────────────────────────────────────
-       Display the generated number with animation
-    ───────────────────────────────────────── */
+    /* =============================================
+       DISPLAY NUMBER
+    ============================================= */
     function displayNumber(num, min, max) {
       lastNumber = num;
-
-      // Trigger re-animation by removing and re-adding the class
-      resultNum.classList.remove('animate');
-      void resultNum.offsetWidth; // force reflow
-      resultNum.classList.add('animate');
-
-      resultNum.textContent = num.toLocaleString('en-US');
-      resultHint.textContent = `range: ${min.toLocaleString()} → ${max.toLocaleString()}`;
-
       resultEmpty.style.display = 'none';
       resultNum.style.display   = 'block';
       resultHint.style.display  = 'block';
       resultBox.classList.add('has-result');
-
-      // Reset copy button
+      resultHint.textContent = `range: ${min.toLocaleString()} → ${max.toLocaleString()}`;
       resetCopyBtn();
+
+      if (isChaos) {
+        resultNum.textContent = '???';
+        resultNum.classList.remove('animate');
+        void resultNum.offsetWidth;
+        resultNum.classList.add('animate');
+
+        slotRoll(num, () => {
+          resultNum.classList.remove('animate');
+          void resultNum.offsetWidth;
+          resultNum.classList.add('animate');
+        });
+
+        /* Ring bursts */
+        const rect = resultNum.getBoundingClientRect();
+        const cx = rect.left + rect.width  / 2;
+        const cy = rect.top  + rect.height / 2;
+        confettiColors.forEach((c, i) => setTimeout(() => addRing(cx, cy, c), i * 60));
+        addRing(window.innerWidth / 2, window.innerHeight / 2);
+
+        shakeScreen();
+        launchConfetti(40);
+      } else {
+        resultNum.textContent = num.toLocaleString('en-US');
+        resultNum.classList.remove('animate');
+        void resultNum.offsetWidth;
+        resultNum.classList.add('animate');
+      }
     }
 
-    /* ─────────────────────────────────────────
-       History management
-    ───────────────────────────────────────── */
+    /* =============================================
+       HISTORY
+    ============================================= */
     function addToHistory(num) {
-      // Prepend and cap at MAX_HISTORY
-      history.unshift(num);
-      if (history.length > MAX_HISTORY) history.pop();
+      numHistory.unshift(num);
+      if (numHistory.length > MAX_HISTORY) numHistory.pop();
       renderHistory();
     }
 
     function renderHistory() {
       historyList.innerHTML = '';
-
-      if (history.length === 0) {
-        historyList.innerHTML = '<li class="history-empty" id="history-empty">No numbers generated yet.</li>';
+      if (numHistory.length === 0) {
+        historyList.innerHTML = '<li class="history-empty">No numbers generated yet.</li>';
         return;
       }
-
-      history.forEach((n, i) => {
+      numHistory.forEach((n, i) => {
         const li = document.createElement('li');
         li.className = 'history-item';
         li.textContent = n.toLocaleString('en-US');
-        li.setAttribute('aria-label', `Previously generated number: ${n}`);
-        li.style.animationDelay = `${i * 30}ms`;
+        li.style.animationDelay = `${i * 40}ms`;
         historyList.appendChild(li);
       });
     }
 
-    function clearHistory() {
-      history = [];
-      renderHistory();
-    }
-
-    /* ─────────────────────────────────────────
-       Copy to clipboard
-    ───────────────────────────────────────── */
+    /* =============================================
+       COPY
+    ============================================= */
     function copyToClipboard() {
       if (lastNumber === null) return;
-
-      navigator.clipboard.writeText(String(lastNumber))
-        .then(() => {
-          btnCopy.classList.add('copied');
-          copyIcon.textContent  = '✓';
-          copyLabel.textContent = 'Copied!';
-          setTimeout(resetCopyBtn, 2000);
-        })
-        .catch(() => {
-          // Fallback for older browsers
-          const ta = document.createElement('textarea');
-          ta.value = String(lastNumber);
-          ta.style.cssText = 'position:fixed;opacity:0;';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-          btnCopy.classList.add('copied');
-          copyIcon.textContent  = '✓';
-          copyLabel.textContent = 'Copied!';
-          setTimeout(resetCopyBtn, 2000);
-        });
+      const confirm = () => {
+        btnCopy.classList.add('copied');
+        copyIcon.textContent  = '✓';
+        copyLabel.textContent = 'Copied!';
+        if (isChaos) launchConfetti(18);
+        setTimeout(resetCopyBtn, 2000);
+      };
+      navigator.clipboard.writeText(String(lastNumber)).then(confirm).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = String(lastNumber);
+        ta.style.cssText = 'position:fixed;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        confirm();
+      });
     }
 
     function resetCopyBtn() {
@@ -801,39 +1250,31 @@
       copyLabel.textContent = 'Copy';
     }
 
-    /* ─────────────────────────────────────────
-       Main generate handler
-    ───────────────────────────────────────── */
+    /* =============================================
+       GENERATE
+    ============================================= */
     function generate(e) {
       addRipple(btnGenerate, e);
-
       const min = parseInt(inputMin.value, 10);
       const max = parseInt(inputMax.value, 10);
-
       const err = validate(min, max);
       if (err) { setError(err); return; }
       setError(null);
-
       const num = randomInt(min, max);
       displayNumber(num, min, max);
       addToHistory(num);
     }
 
-    /* ─────────────────────────────────────────
-       Event Listeners
-    ───────────────────────────────────────── */
+    /* =============================================
+       EVENT LISTENERS
+    ============================================= */
     btnGenerate.addEventListener('click', generate);
     btnCopy.addEventListener('click', copyToClipboard);
-    btnClear.addEventListener('click', clearHistory);
+    btnClear.addEventListener('click', () => { numHistory = []; renderHistory(); });
 
-    // Allow Enter key to trigger generation from inputs
-    [inputMin, inputMax].forEach(input => {
-      input.addEventListener('keydown', e => {
-        if (e.key === 'Enter') btnGenerate.click();
-        // Clear error on typing
-        if (e.key !== 'Enter') setError(null);
-      });
-      input.addEventListener('input', () => setError(null));
+    [inputMin, inputMax].forEach(inp => {
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') btnGenerate.click(); });
+      inp.addEventListener('input',   () => setError(null));
     });
   </script>
 
